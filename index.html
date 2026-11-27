@@ -86,7 +86,7 @@ details.book summary{cursor:pointer;font-weight:700}details.book ol{padding-left
 <div id="app"></div>
 <script type="module">
 /* ===================== DỰNG VIDEO – OPPO MIỀN ĐÔNG (Đợt 1) ===================== */
-const VERSION = '2026.11.27-1830';
+const VERSION = '2026.11.27-1930';
 const W = 1080, H = 1920, FPS = 30;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -347,7 +347,7 @@ function syncScriptToEditor() {
 }
 function drawPlan() {
   const P = S.plan, el = $('#planOut'); if (!el) return;
-  $('#hooks').innerHTML = P.hooks.length ? P.hooks.map((h, i) => `<div class="hook ${i === P.hookIdx ? 'on' : ''}" data-h="${i}">“${esc(h.text)}”<small>${esc(h.why || '')}${h.why ? ' · ' : ''}điểm hook ${h.score}/10</small></div>`).join('') + `<p class="sub" style="margin-top:6px">Công thức: <b style="color:var(--text)">${esc(P.formulaName || '')}</b> · soạn bởi ${esc(P.by)}</p>` : '<p class="sub">Bấm “Lên kịch bản” để có 3 câu hook.</p>';
+  $('#hooks').innerHTML = P.hooks.length ? P.hooks.map((h, i) => `<div class="hook ${i === P.hookIdx ? 'on' : ''}" data-h="${i}">“${esc(h.text)}”<small>${esc(h.why || '')}${h.why ? ' · ' : ''}điểm hook ${h.score}/10</small></div>`).join('') + `<p class="sub" style="margin-top:6px">Công thức: <b style="color:var(--text)">${esc(P.formulaName || '')}</b> · soạn bởi ${esc(P.by)}</p>${P.libNote ? `<p class="sub" style="color:var(--warn)">⚠️ ${esc(P.libNote)}</p>` : ''}` : '<p class="sub">Bấm “Lên kịch bản” để có 3 câu hook.</p>';
   document.querySelectorAll('[data-h]').forEach(d => d.onclick = () => { P.hookIdx = +d.dataset.h; syncScriptToEditor(); drawPlan(); });
   if (!P.sections.length) { el.innerHTML = '<p class="sub">Kịch bản và danh sách cảnh quay sẽ hiện ở đây.</p>'; return; }
   let t = 0;
@@ -531,6 +531,7 @@ function app() {
   <div class="mob">Nên dùng máy tính + Chrome để dựng và xuất video mượt nhất.</div>
   <div class="wrap2" id="vPlan">
     <div>
+      <div class="card"><h3>📚 Thư viện kịch bản <span class="pill g">không cần AI</span></h3><div id="libBox"></div></div>
       <div class="card"><h3>💡 Bạn muốn làm video gì?</h3>
         <textarea class="inp" id="pIdea" placeholder="VD: Giới thiệu Reno chụp đêm đẹp, mời khách ghé shop dịp cuối tuần có quà">${esc(P.idea)}</textarea>
         <div class="lbl">Mục tiêu</div>${chips('cGoal', GOALS, P.goal)}
@@ -622,6 +623,7 @@ function app() {
   const mauDesc = () => { const k = mauOf(), el = $('#mauDesc'); if (el) el.innerHTML = k ? `${P.mau === 'auto' ? 'Web chọn: ' : ''}<b style="color:var(--text)">${esc(MAU[k].name)}</b> – ${esc(MAU[k].tip)}. ${esc(MAU[k].desc)}` : 'Dựng theo 3 phương án cũ (Gọn – cuốn / Năng lượng cao / Điện ảnh).'; };
   mauDesc(); document.querySelectorAll('#cMau .chip').forEach(c => c.addEventListener('click', () => { mauDesc(); if (S.variants.length) direct(false); }));
   $('#pIdea').oninput = e => { P.idea = e.target.value; mauDesc(); };
+  drawLib();
   $('#pGo').onclick = () => makeScript(); $('#reGen').onclick = () => makeScript(true);
   $('#gemSave').onclick = () => { S.gemKey = $('#gemKey').value.trim(); store('vs_gem', S.gemKey || null); $('#aiPill').textContent = S.gemKey ? '🤖 AI Gemini' : '📐 Công thức'; $('#aiPill').className = 'pill ' + (S.gemKey ? 'g' : ''); toast(S.gemKey ? 'Đã lưu key trên máy này.' : 'Đã xoá key.'); };
   const drawLinks = () => { $('#links').innerHTML = P.links.map((l, i) => `<div class="sub" style="margin:4px 0;word-break:break-all">🔗 <a href="${esc(l)}" target="_blank" rel="noopener" style="color:#7ec3ff">${esc(l.length > 60 ? l.slice(0, 60) + '…' : l)}</a> <a href="#" data-rm="${i}" style="color:var(--muted)">✕</a></div>`).join(''); document.querySelectorAll('[data-rm]').forEach(a => a.onclick = e => { e.preventDefault(); P.links.splice(+a.dataset.rm, 1); store('vs_links', JSON.stringify(P.links)); drawLinks(); }); };
@@ -1437,6 +1439,69 @@ function buildPlan(key, seed) {
   plan.grade = st.grade; plan.bpm = st.bpm; plan.montage = montage;
   plan.score = evaluate(plan);
   return plan;
+}
+
+/* ===================== THƯ VIỆN KỊCH BẢN (file .json – lưu trên máy này) ===================== */
+const LIB = { list: [], sel: {}, prod: '', grp: '' };
+function libLoad() { try { LIB.list = JSON.parse(load('vs_libs') || '[]'); } catch (e) { LIB.list = []; } LIB.prod = LIB.prod || (LIB.list[0] && LIB.list[0].id) || ''; }
+function libStore() { store('vs_libs', JSON.stringify(LIB.list)); }
+async function libImport(files) {
+  let n = 0;
+  for (const f of files) { try { const o = JSON.parse(await f.text()); if (o.type !== 'vs-library' || !Array.isArray(o.items)) throw new Error('không phải file thư viện'); LIB.list = LIB.list.filter(x => x.id !== o.id); LIB.list.push(o); LIB.prod = o.id; n++; } catch (e) { toast(esc(f.name) + ': ' + esc(e.message), true); } }
+  if (n) { libStore(); LIB.sel = {}; toast('Đã nạp ' + n + ' thư viện (lưu trên máy này).'); } drawLib();
+}
+function drawLib() {
+  const el = $('#libBox'); if (!el) return; libLoad();
+  const L = LIB.list.find(x => x.id === LIB.prod);
+  if (!L) { el.innerHTML = `<p class="sub">Chưa có thư viện. Nạp file <b>thu-vien-….json</b> để chọn điểm nhấn là có kịch bản ngay – không cần AI. File chỉ lưu trên máy này.</p><label class="btn sm">📂 Nạp file thư viện<input type="file" id="libIn" accept=".json,application/json" multiple hidden></label>`; $('#libIn').onchange = e => libImport([...e.target.files]); return; }
+  const groups = [...new Set(L.items.map(i => i.group))]; if (!groups.includes(LIB.grp)) LIB.grp = groups[0];
+  const picked = Object.keys(LIB.sel);
+  el.innerHTML = `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <select class="inp" id="libProd" style="flex:1;min-width:160px">${LIB.list.map(x => `<option value="${esc(x.id)}" ${x.id === L.id ? 'selected' : ''}>${esc(x.product)}</option>`).join('')}</select>
+      <label class="btn sm" title="Nạp / cập nhật thư viện">📂<input type="file" id="libIn" accept=".json,application/json" multiple hidden></label>
+      <button class="btn sm ghost" id="libDel" title="Gỡ thư viện này khỏi máy">🗑</button></div>
+    ${L.confidential ? `<p class="sub" style="color:var(--warn);margin:6px 0">🔒 ${esc(L.note || 'Tài liệu nội bộ – chưa công bố.')}</p>` : ''}
+    ${(L.warnings || []).length ? `<details style="margin:4px 0 8px"><summary class="sub" style="cursor:pointer">⚠️ ${L.warnings.length} lưu ý khi nói về sản phẩm</summary><ul class="sub" style="margin:6px 0 0 16px;padding:0">${L.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}
+    <div class="chips" id="libGrp">${groups.map(g => `<span class="chip ${g === LIB.grp ? 'on' : ''}" data-g="${esc(g)}">${esc(g)} <small style="opacity:.6">${L.items.filter(i => i.group === g).length}</small>${L.items.some(i => i.group === g && LIB.sel[i.id]) ? ' ✓' : ''}</span>`).join('')}</div>
+    <div style="margin-top:6px">${L.items.filter(i => i.group === LIB.grp).sort((a, b) => (a.prio || 9) - (b.prio || 9)).map(it => { const s = LIB.sel[it.id];
+      return `<div style="border:1px solid ${s ? 'var(--brand)' : 'var(--line)'};border-radius:10px;padding:7px 9px;margin:5px 0;background:${s ? 'rgba(31,164,99,.08)' : 'transparent'}">
+        <label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" data-li="${esc(it.id)}" ${s ? 'checked' : ''}><b style="flex:1">${it.prio === 1 ? '⭐ ' : ''}${esc(it.name)}</b><span class="sub" style="margin:0">${it.angles.length} góc kể</span></label>
+        ${s ? `<div class="chips" style="margin:6px 0 2px">${it.angles.map(a => `<span class="chip ${s === a.id ? 'on' : ''}" data-la="${esc(it.id)}|${esc(a.id)}" title="${esc(MAU[a.mau] ? MAU[a.mau].name : '')} · ${a.len}s">${esc(a.name)} <small style="opacity:.6">${a.mau.replace('M', 'Mẫu ')} · ${a.len}s</small></span>`).join('')}</div>
+          <div class="sub" style="margin:2px 0 0">🪝 “${esc((it.angles.find(a => a.id === s) || it.angles[0]).hooks[0])}”</div>` : `<div class="sub" style="margin:3px 0 0 24px">${esc((it.facts || []).slice(0, 3).join(' · '))}</div>`}</div>`; }).join('')}</div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn pri" id="libGo" ${picked.length ? '' : 'disabled'}>✨ Dùng kịch bản${picked.length > 1 ? ` (ghép ${picked.length} điểm nhấn)` : ''}</button>${picked.length ? '<a href="#" id="libClr" class="sub" style="margin:0">bỏ chọn</a>' : '<span class="sub" style="margin:0">Tick 1 điểm nhấn để có video tập trung, 2–3 điểm để ghép video tổng hợp.</span>'}</div>`;
+  $('#libProd').onchange = e => { LIB.prod = e.target.value; LIB.sel = {}; drawLib(); };
+  $('#libIn').onchange = e => libImport([...e.target.files]);
+  $('#libDel').onclick = () => { if (!confirm('Gỡ thư viện “' + L.product + '” khỏi máy này?')) return; LIB.list = LIB.list.filter(x => x.id !== L.id); LIB.prod = ''; LIB.sel = {}; libStore(); drawLib(); };
+  el.querySelectorAll('[data-g]').forEach(c => c.onclick = () => { LIB.grp = c.dataset.g; drawLib(); });
+  el.querySelectorAll('[data-li]').forEach(c => c.onchange = () => { const it = L.items.find(i => i.id === c.dataset.li); if (c.checked) LIB.sel[it.id] = it.angles[0].id; else delete LIB.sel[it.id]; drawLib(); });
+  el.querySelectorAll('[data-la]').forEach(c => c.onclick = () => { const [i, a] = c.dataset.la.split('|'); LIB.sel[i] = a; drawLib(); });
+  const clr = $('#libClr'); if (clr) clr.onclick = e => { e.preventDefault(); LIB.sel = {}; drawLib(); };
+  $('#libGo').onclick = () => libApply(L);
+}
+function libApply(L) {
+  const P = S.plan, picks = Object.entries(LIB.sel).map(([iid, aid]) => { const it = L.items.find(i => i.id === iid); return it && { it, an: it.angles.find(a => a.id === aid) || it.angles[0] }; }).filter(Boolean);
+  if (!picks.length) return;
+  const cp = x => JSON.parse(JSON.stringify(x)), first = picks[0].an;
+  let secs, hooks;
+  if (picks.length === 1) { secs = cp(first.sections); hooks = cp(first.hooks); }
+  else {   // ghép: mở đầu của điểm nhấn đầu + thân bài từng điểm nhấn + kết của điểm nhấn cuối
+    const head = cp(first.sections.filter(x => x.part === 'HOOK')), body = [];
+    picks.forEach(({ it, an }) => { const b = an.sections.filter(x => !/^(HOOK|CTA|KẾT)/.test(x.part)); const pick = b.filter(x => /^Ý/.test(x.part)).slice(0, picks.length > 2 ? 1 : 2); (pick.length ? pick : b.slice(0, 1)).forEach(x => body.push(cp(x))); });
+    body.forEach((x, i) => { x.part = 'Ý ' + (i + 1); x.say = x.say.replace(/^(Thứ nhất|Thứ hai|Thứ ba|Cuối cùng|Hiệp \w+),?\s*/i, ''); x.say = (i === 0 ? 'Đầu tiên, ' : i === body.length - 1 ? 'Cuối cùng, ' : 'Tiếp theo, ') + x.say.charAt(0).toLowerCase() + x.say.slice(1); });
+    const cta = cp(picks[picks.length - 1].an.sections.find(x => x.part === 'CTA') || { part: 'CTA', title: '', label: '', say: 'Ghé shop OPPO gần nhất trải nghiệm nha!', shot: { title: 'Người nói vẫy tay mời', tip: '3s' } });
+    secs = head.concat(body, [cta]); hooks = picks.flatMap(p => p.an.hooks.slice(0, 1)).concat(first.hooks.slice(1)).slice(0, 3);
+  }
+  const mk = picks.length > 1 && picks.some(p => p.an.mau !== first.mau) ? 'M1' : first.mau;
+  P.idea = L.product.replace(/ Series$/, '') + ' – ' + picks.map(p => p.it.name).join(' + ');
+  P.mau = mk; P.mauK = mk; P.len = Math.max(...picks.map(p => p.an.len)); if (first.goal) P.goal = first.goal;
+  const notes = picks.map(p => p.an.dont || p.it.dont).filter(Boolean);
+  Object.assign(P, { hooks: hooks.map(h => ({ text: h, why: '', score: clamp(Math.round(5 + hookScore(h, 0) * 1.1), 5, 10) })), hookIdx: 0, sections: secs, by: 'Thư viện ' + L.product, formulaName: MAU[mk].name + ' · ' + picks.map(p => p.an.name).join(' + '),
+    a: first.a || '', b: first.b || '', comment: first.comment || '', libNote: notes.join(' ') });
+  S.opt.maxLen = Math.max(Number(S.opt.maxLen) || 0, P.len);
+  const pi = $('#pIdea'); if (pi) pi.value = P.idea;
+  document.querySelectorAll('#cMau .chip').forEach(x => x.classList.toggle('on', x.dataset.v === mk));
+  S.slots = {}; S.slotsLocked = false; syncScriptToEditor(); drawPlan(); goStep(2); pjSaveSoon();
+  if (notes.length) toast('⚠️ Lưu ý: ' + esc(notes.join(' ')), false, 9000);
 }
 
 /* ===================== DỰ ÁN: tự lưu trên máy (IndexedDB) ===================== */
