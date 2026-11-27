@@ -86,7 +86,7 @@ details.book summary{cursor:pointer;font-weight:700}details.book ol{padding-left
 <div id="app"></div>
 <script type="module">
 /* ===================== DỰNG VIDEO – OPPO MIỀN ĐÔNG (Đợt 1) ===================== */
-const VERSION = '2026.11.27-1730';
+const VERSION = '2026.11.27-1830';
 const W = 1080, H = 1920, FPS = 30;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -170,6 +170,7 @@ async function call(action, payload) {
 }
 function store(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
 function load(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+window.addEventListener('beforeunload', () => { if (PJ.timer) { clearTimeout(PJ.timer); pjSave(); } });
 async function boot() {
   const h = new URLSearchParams(location.hash.slice(1));
   if (h.get('api')) store('vs_api', h.get('api'));
@@ -177,8 +178,8 @@ async function boot() {
   if (h.get('api') || h.get('t')) history.replaceState(null, '', location.pathname + location.search);
   S.api = load('vs_api'); S.token = load('vs_tok');
   const local = /^(localhost|127\.0\.0\.1|)$/.test(location.hostname);
-  if (local && h.has('dev')) { S.me = { name: 'Thử nghiệm', role: 'dev', appTitle: 'OPPO MIỀN ĐÔNG' }; window.__vs = { S, Player, direct, goStep, makeScript, buildPlan, Seg, drawSents }; return app(); }
-  if (S.api && S.token) { try { S.me = await call('videoMe'); return app(); } catch (e) { if (!e.net) { store('vs_tok', null); S.token = ''; } loginView(e.message, e.net); return; } }
+  if (local && h.has('dev')) { S.me = { name: 'Thử nghiệm', role: 'dev', appTitle: 'OPPO MIỀN ĐÔNG' }; window.__vs = { S, Player, direct, goStep, makeScript, buildPlan, Seg, drawSents }; app(); pjResume(); return; }
+  if (S.api && S.token) { try { S.me = await call('videoMe'); app(); pjResume(); return; } catch (e) { if (!e.net) { store('vs_tok', null); S.token = ''; } loginView(e.message, e.net); return; } }
   loginView();
 }
 function loginView(err, showApi) {
@@ -331,7 +332,7 @@ async function makeScript(again) {
     if (P.mauK) { kitify(o, P.mauK); S.opt.maxLen = Math.max(Number(S.opt.maxLen) || 0, P.len); }
     Object.assign(P, { hooks: o.hooks, hookIdx: 0, sections: o.sections, by: o.by, formulaName: (P.mauK ? MAU[P.mauK].name + ' · ' : '') + (FORMULAS[o.formula] || o.formula || ''), a: cleanText(o.a || ''), b: cleanText(o.b || ''), comment: cleanText(o.comment || '') });
     P.hooks.forEach(h => h.score = clamp(Math.round(5 + hookScore(h.text, 0) * 1.1), 5, 10));
-    S.slots = {}; S.slotsLocked = false; syncScriptToEditor(); drawPlan(); goStep(2);
+    S.slots = {}; S.slotsLocked = false; syncScriptToEditor(); drawPlan(); goStep(2); pjSaveSoon();
   } catch (e) { console.error(e); toast('Lỗi khi lên kịch bản: ' + esc(e.message), true); }
   finally { clearInterval(iv); gemStatus = () => {}; b.disabled = false; b.textContent = '✨ Lên kịch bản'; }
 }
@@ -342,7 +343,7 @@ function syncScriptToEditor() {
   const cta = P.sections.find(s => s.part === 'CTA'); if (cta) S.opt.cta = cta.say.replace(/[!.]+$/, '!');
   S.opt.hook = P.hooks[P.hookIdx] ? P.hooks[P.hookIdx].text : '';
   const ta = $('#script'); if (ta) { ta.value = S.opt.script; ta.closest('details').open = true; } const oh = $('#oHook'); if (oh) oh.value = S.opt.hook; const oc = $('#oCta'); if (oc) oc.value = S.opt.cta;
-  drawSlots();
+  drawSlots(); pjSaveSoon();
 }
 function drawPlan() {
   const P = S.plan, el = $('#planOut'); if (!el) return;
@@ -526,7 +527,7 @@ function app() {
   $('#app').innerHTML = `
   <div class="top"><h1>🎬 Dựng video TikTok</h1><span class="pill">v${VERSION}</span>
     <div class="steps">${['Ý tưởng', 'Kịch bản & cảnh quay', 'Gửi clip', 'Dựng & xuất'].map((n, i) => `<button class="st" data-step="${i + 1}">${i + 1}. ${n}</button>`).join('')}</div>
-    <span class="sp"></span><span class="me">${esc(S.me.name || '')}</span><button class="btn sm ghost" id="logout">Thoát</button></div>
+    <span class="sp"></span><span class="sub" id="pjSt" style="margin:0"></span><button class="btn sm" id="pjBtn">📁 Dự án</button><span class="me">${esc(S.me.name || '')}</span><button class="btn sm ghost" id="logout">Thoát</button></div>
   <div class="mob">Nên dùng máy tính + Chrome để dựng và xuất video mượt nhất.</div>
   <div class="wrap2" id="vPlan">
     <div>
@@ -613,6 +614,7 @@ function app() {
     </div>
   </div>`;
   $('#logout').onclick = () => { store('vs_tok', null); location.reload(); };
+  $('#pjBtn').onclick = () => pjDialog();
   document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => goStep(+b.dataset.step));
   // bước 1
   const chipBind = (id, key, num) => document.querySelectorAll('#' + id + ' .chip').forEach(c => c.onclick = () => { P[key] = num ? +c.dataset.v : c.dataset.v; document.querySelectorAll('#' + id + ' .chip').forEach(x => x.classList.toggle('on', x === c)); });
@@ -672,7 +674,7 @@ async function addFiles(files, forced) {
     drawClips(); refreshButtons(); } };
   await Promise.all([worker(), worker()]);
   if (!S.clips.some(x => x.st && !x.bad)) fixKinds();
-  drawClips(); refreshButtons(); drawSlots();
+  drawClips(); refreshButtons(); drawSlots(); pjSaveSoon();
   if (!S.clips.some(x => x.st && !x.bad) && S.gemKey && S.plan.sections.length && !S.slotsLocked && !arollKept().length && S.clips.filter(x => x.kind === 'broll').length > 1) aiSlots(false);
   if (arollKept().length && list.some(c => c.kind === 'broll')) { S.bmap = {}; drawSlots(); }
 }
@@ -764,7 +766,7 @@ function refreshButtons() {
 }
 async function setMusic(f) {
   if (!f) return;
-  try { S.music = { name: f.name, buf: await actx().decodeAudioData(await f.arrayBuffer()) }; $('#musicInfo').innerHTML = '🎵 ' + esc(f.name) + ' <a href="#" id="mClr" style="color:var(--muted)">bỏ</a>'; $('#mClr').onclick = e => { e.preventDefault(); S.music = null; $('#musicInfo').textContent = 'Dùng nhạc nền tự tạo theo phương án.'; if (S.variants.length) direct(false); }; if (S.variants.length) direct(false); }
+  try { S.music = { name: f.name, file: f, buf: await actx().decodeAudioData(await f.arrayBuffer()) }; pjSaveSoon(); $('#musicInfo').innerHTML = '🎵 ' + esc(f.name) + ' <a href="#" id="mClr" style="color:var(--muted)">bỏ</a>'; $('#mClr').onclick = e => { e.preventDefault(); S.music = null; $('#musicInfo').textContent = 'Dùng nhạc nền tự tạo theo phương án.'; if (S.variants.length) direct(false); }; if (S.variants.length) direct(false); }
   catch (e) { toast('Không đọc được file nhạc này.', true); }
 }
 
@@ -1437,6 +1439,82 @@ function buildPlan(key, seed) {
   return plan;
 }
 
+/* ===================== DỰ ÁN: tự lưu trên máy (IndexedDB) ===================== */
+const PJ = { db: null, timer: 0, busy: false, last: 0 };
+function pjDb() { if (PJ.db) return Promise.resolve(PJ.db); return new Promise((res, rej) => { const r = indexedDB.open('vs-proj', 1); r.onupgradeneeded = () => { r.result.createObjectStore('projects', { keyPath: 'id' }); r.result.createObjectStore('files', { keyPath: 'fid' }); }; r.onsuccess = () => { PJ.db = r.result; res(PJ.db); }; r.onerror = () => rej(r.error); }); }
+async function pjTx(store, mode, fn) { const db = await pjDb(); return new Promise((res, rej) => { const tx = db.transaction(store, mode), st = tx.objectStore(store); let out; const r = fn(st); if (r) r.onsuccess = () => out = r.result; tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('Bộ nhớ trình duyệt đầy')); }); }
+const pjList = () => pjTx('projects', 'readonly', s => s.getAll()).then(l => (l || []).sort((a, b) => b.at - a.at)).catch(() => []);
+const pjUid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function pjName() { return cleanText(S.plan.idea || '').slice(0, 60) || ('Dự án ' + new Date().toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })); }
+const PJ_SKIP = new Set(['file', 'url', 'audio', 'env', 'st', 'prog']);
+function pjSaveSoon() { if (!S.me) return; clearTimeout(PJ.timer); PJ.timer = setTimeout(() => pjSave().catch(e => console.warn('lưu dự án', e)), 2500); }
+async function pjSave(force) {
+  if (PJ.busy) { pjSaveSoon(); return; }
+  const clips = S.clips.filter(c => !c.bad && !c.st && c.file);
+  if (!force && !clips.length && !(S.plan.sections || []).length && !S.plan.idea) return;
+  PJ.busy = true;
+  try {
+    if (!S.projId) { S.projId = pjUid(); S.projName = S.projName || pjName(); try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {} }
+    for (const c of clips) if (!c.fid) { c.fid = pjUid(); await pjTx('files', 'readwrite', s => s.put({ fid: c.fid, file: c.file, proj: S.projId })); }
+    if (S.music && S.music.file && !S.music.fid) { S.music.fid = pjUid(); await pjTx('files', 'readwrite', s => s.put({ fid: S.music.fid, file: S.music.file, proj: S.projId })); }
+    const meta = clips.map(c => { const o = {}; Object.keys(c).forEach(k => { if (!PJ_SKIP.has(k)) o[k] = c[k]; }); const j = JSON.parse(JSON.stringify(o)); j.env = c.env || null; j.hadAudio = !!c.audio; return j; });
+    const thumb = (clips.find(c => c.thumb && c.kind === 'talk') || clips.find(c => c.thumb) || {}).thumb || '';
+    const rec = { id: S.projId, name: S.projName || pjName(), at: Date.now(), thumb, step: S.step, seed: S.seed, cur: S.cur,
+      plan: JSON.parse(JSON.stringify(S.plan)), opt: JSON.parse(JSON.stringify(S.opt)), musicSel: S.musicSel, music: S.music && S.music.fid ? { name: S.music.name, fid: S.music.fid } : null,
+      clips: meta, size: clips.reduce((a, c) => a + (c.file.size || 0), 0), dur: Player.plan ? Player.plan.dur : 0 };
+    await pjTx('projects', 'readwrite', s => s.put(rec));
+    PJ.last = Date.now(); const el = $('#pjSt'); if (el) el.textContent = '💾 Đã lưu ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  } catch (e) { toast('Không lưu được dự án: ' + esc(e.message || '') + ' – có thể ổ đĩa / bộ nhớ trình duyệt đầy. Xoá bớt dự án cũ trong 📁 Dự án.', true, 8000); }
+  finally { PJ.busy = false; }
+}
+async function pjOpen(id) {
+  const rec = await pjTx('projects', 'readonly', s => s.get(id)); if (!rec) return toast('Không tìm thấy dự án.', true);
+  Player.pause(); toast('Đang mở dự án “' + esc(rec.name) + '”…');
+  const clips = [];
+  for (const m of rec.clips || []) {
+    const f = await pjTx('files', 'readonly', s => s.get(m.fid)); if (!f || !f.file) continue;
+    const c = Object.assign({}, m, { file: f.file, url: URL.createObjectURL(f.file), st: '', prog: 1, env: m.env || null });
+    if (m.hadAudio) { try { c.audio = await actx().decodeAudioData(await f.file.arrayBuffer()); } catch (e) { c.audio = null; } }
+    delete c.hadAudio; clips.push(c);
+  }
+  S.projId = rec.id; S.projName = rec.name; S.clips = clips; nextId = Math.max(nextId, ...clips.map(c => c.id + 1), 1);
+  Object.assign(S.plan, rec.plan || {}); Object.assign(S.opt, rec.opt || {}); S.seed = rec.seed || S.seed; S.cur = rec.cur || 0; S.musicSel = rec.musicSel || 'auto';
+  S.music = null; if (rec.music) { const f = await pjTx('files', 'readonly', s => s.get(rec.music.fid)).catch(() => null); if (f && f.file) { try { S.music = { name: rec.music.name, file: f.file, fid: rec.music.fid, buf: await actx().decodeAudioData(await f.file.arrayBuffer()) }; } catch (e) {} } }
+  S.variants = []; Player.plan = null;
+  app(); drawPlan(); drawClips(); drawSents(); drawSlots(); refreshButtons();
+  goStep(clips.length ? 3 : (S.plan.sections || []).length ? 2 : 1);
+  if (clips.length) await direct(false);
+  toast('Đã mở “' + esc(rec.name) + '”.');
+}
+async function pjDelete(id) {
+  const rec = await pjTx('projects', 'readonly', s => s.get(id)); if (!rec) return;
+  const all = await pjList(), used = new Set(); all.filter(p => p.id !== id).forEach(p => { (p.clips || []).forEach(c => used.add(c.fid)); if (p.music) used.add(p.music.fid); });
+  for (const fid of [...(rec.clips || []).map(c => c.fid), rec.music && rec.music.fid].filter(Boolean)) if (!used.has(fid)) await pjTx('files', 'readwrite', s => s.delete(fid));
+  await pjTx('projects', 'readwrite', s => s.delete(id));
+  if (S.projId === id) { S.projId = null; S.clips.forEach(c => delete c.fid); if (S.music) delete S.music.fid; }
+}
+async function pjResume() { const l = await pjList(); if (l.length && !S.clips.length) { await pjOpen(l[0].id); } }
+function pjNew() { Player.pause(); S.projId = null; S.projName = ''; S.clips = []; S.variants = []; Player.plan = null; S.music = null;
+  Object.assign(S.plan, { idea: '', hooks: [], hookIdx: 0, sections: [], a: '', b: '', comment: '', by: '' }); S.opt.script = ''; S.opt.hook = ''; app(); goStep(1); }
+async function pjDialog() {
+  const list = await pjList(); let est = ''; try { const e = await navigator.storage.estimate(); est = `Đang dùng ${(e.usage / 1e9).toFixed(2)} GB / còn trống khoảng ${((e.quota - e.usage) / 1e9).toFixed(0)} GB trên máy này.`; } catch (e) {}
+  const ov = document.createElement('div'); ov.className = 'ov';
+  ov.innerHTML = `<div class="box" style="width:min(760px,96vw);max-height:88vh;overflow:auto"><h3 style="margin:0 0 6px">📁 Dự án đã làm</h3>
+    <p class="sub">Web <b>tự lưu</b> kịch bản, clip, phụ đề, chỉnh tay và lựa chọn của bạn sau mỗi thay đổi – tải lại trang không mất. Dữ liệu chỉ nằm trên <b>máy + trình duyệt này</b> (không lên mạng); xoá dữ liệu trình duyệt sẽ mất. ${esc(est)}</p>
+    <div class="row2" style="margin:8px 0"><input class="inp" id="pjNm" placeholder="Tên dự án hiện tại" value="${esc(S.projName || pjName())}"><button class="btn pri" id="pjSv">💾 Lưu ngay</button></div>
+    <div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn" id="pjNew">＋ Dự án mới</button><span style="flex:1"></span><button class="btn ghost" id="pjX">Đóng</button></div>
+    ${list.length ? list.map(p => `<div style="display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0;background:${p.id === S.projId ? 'var(--card2)' : 'transparent'}">
+      ${p.thumb ? `<img src="${p.thumb}" style="width:40px;height:70px;object-fit:cover;border-radius:6px">` : '<div style="width:40px;height:70px;border-radius:6px;background:var(--card2);display:flex;align-items:center;justify-content:center">🎞️</div>'}
+      <div style="flex:1;min-width:0"><b>${esc(p.name)}</b>${p.id === S.projId ? ' <span class="pill g">đang mở</span>' : ''}<div class="sub" style="margin:2px 0 0">${new Date(p.at).toLocaleString('vi-VN')} · ${(p.clips || []).length} clip · ${(p.size / 1e6).toFixed(0)} MB${p.dur ? ' · video ' + p.dur.toFixed(0) + 's' : ''}${p.plan && p.plan.mauK && MAU[p.plan.mauK] ? ' · ' + esc(MAU[p.plan.mauK].name) : ''}</div></div>
+      <button class="btn sm" data-pjo="${p.id}">Mở</button><button class="btn sm ghost" data-pjd="${p.id}" title="Xoá">🗑</button></div>`).join('') : '<p class="sub">Chưa có dự án nào.</p>'}</div>`;
+  document.body.appendChild(ov); const close = () => ov.remove();
+  ov.onclick = e => { if (e.target === ov) close(); }; $('#pjX').onclick = close;
+  $('#pjSv').onclick = async () => { S.projName = cleanText($('#pjNm').value) || pjName(); await pjSave(true); close(); toast('Đã lưu “' + esc(S.projName) + '”.'); };
+  $('#pjNew').onclick = async () => { if (S.clips.length || (S.plan.sections || []).length) await pjSave(); close(); pjNew(); };
+  ov.querySelectorAll('[data-pjo]').forEach(b => b.onclick = async () => { if (S.projId !== b.dataset.pjo && (S.clips.length || (S.plan.sections || []).length)) await pjSave(); close(); pjOpen(b.dataset.pjo); });
+  ov.querySelectorAll('[data-pjd]').forEach(b => b.onclick = async () => { if (!confirm('Xoá dự án này? Clip đã lưu của dự án cũng bị xoá khỏi máy (file gốc trong máy bạn vẫn còn).')) return; await pjDelete(b.dataset.pjd); close(); pjDialog(); });
+}
+
 /* ===================== QUAY THEO DANH SÁCH (miễn phí, không cần AI) ===================== */
 function shotClips() { return S.clips.filter(c => c.kind === 'shot' && !c.bad); }
 function shotMode() { return shotClips().some(c => !c.st); }
@@ -1757,7 +1835,7 @@ async function direct(reroll) {
     const best = S.variants.reduce((b, v, i) => v.score.score > S.variants[b].score.score ? i : b, 0);
     if (!reroll && S.cur >= S.variants.length) S.cur = best; if (reroll || !Player.plan) S.cur = best;
     if (mk && (reroll || !Player.plan || S.variants[S.cur].key[0] !== 'M')) S.cur = 0;
-    drawVariants(); await selectVariant(S.cur);
+    drawVariants(); await selectVariant(S.cur); pjSaveSoon();
     if (!document.querySelector('#sents [data-adj]') || document.activeElement === document.body) drawSents();
   } catch (e) { console.error(e); toast('Lỗi khi dựng: ' + esc(e.message), true); }
   refreshButtons();
