@@ -86,7 +86,7 @@ details.book summary{cursor:pointer;font-weight:700}details.book ol{padding-left
 <div id="app"></div>
 <script type="module">
 /* ===================== DỰNG VIDEO – OPPO MIỀN ĐÔNG (Đợt 1) ===================== */
-const VERSION = '2026.11.27-1930';
+const VERSION = '2026.11.27-2045';
 const W = 1080, H = 1920, FPS = 30;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1450,6 +1450,7 @@ async function libImport(files) {
   for (const f of files) { try { const o = JSON.parse(await f.text()); if (o.type !== 'vs-library' || !Array.isArray(o.items)) throw new Error('không phải file thư viện'); LIB.list = LIB.list.filter(x => x.id !== o.id); LIB.list.push(o); LIB.prod = o.id; n++; } catch (e) { toast(esc(f.name) + ': ' + esc(e.message), true); } }
   if (n) { libStore(); LIB.sel = {}; toast('Đã nạp ' + n + ' thư viện (lưu trên máy này).'); } drawLib();
 }
+const hkT = h => typeof h === 'string' ? h : (h && h.text) || '', hkW = h => typeof h === 'string' ? '' : (h && h.why) || '';
 function drawLib() {
   const el = $('#libBox'); if (!el) return; libLoad();
   const L = LIB.list.find(x => x.id === LIB.prod);
@@ -1462,12 +1463,13 @@ function drawLib() {
       <button class="btn sm ghost" id="libDel" title="Gỡ thư viện này khỏi máy">🗑</button></div>
     ${L.confidential ? `<p class="sub" style="color:var(--warn);margin:6px 0">🔒 ${esc(L.note || 'Tài liệu nội bộ – chưa công bố.')}</p>` : ''}
     ${(L.warnings || []).length ? `<details style="margin:4px 0 8px"><summary class="sub" style="cursor:pointer">⚠️ ${L.warnings.length} lưu ý khi nói về sản phẩm</summary><ul class="sub" style="margin:6px 0 0 16px;padding:0">${L.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}
+    ${(L.craft || []).length ? `<details style="margin:0 0 8px"><summary class="sub" style="cursor:pointer">✍️ Cách các kịch bản này được viết (đọc 1 lần là quay hay hơn)</summary><ol class="sub" style="margin:6px 0 0 18px;padding:0">${L.craft.map(w => `<li>${esc(w)}</li>`).join('')}</ol></details>` : ''}
     <div class="chips" id="libGrp">${groups.map(g => `<span class="chip ${g === LIB.grp ? 'on' : ''}" data-g="${esc(g)}">${esc(g)} <small style="opacity:.6">${L.items.filter(i => i.group === g).length}</small>${L.items.some(i => i.group === g && LIB.sel[i.id]) ? ' ✓' : ''}</span>`).join('')}</div>
     <div style="margin-top:6px">${L.items.filter(i => i.group === LIB.grp).sort((a, b) => (a.prio || 9) - (b.prio || 9)).map(it => { const s = LIB.sel[it.id];
       return `<div style="border:1px solid ${s ? 'var(--brand)' : 'var(--line)'};border-radius:10px;padding:7px 9px;margin:5px 0;background:${s ? 'rgba(31,164,99,.08)' : 'transparent'}">
         <label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" data-li="${esc(it.id)}" ${s ? 'checked' : ''}><b style="flex:1">${it.prio === 1 ? '⭐ ' : ''}${esc(it.name)}</b><span class="sub" style="margin:0">${it.angles.length} góc kể</span></label>
         ${s ? `<div class="chips" style="margin:6px 0 2px">${it.angles.map(a => `<span class="chip ${s === a.id ? 'on' : ''}" data-la="${esc(it.id)}|${esc(a.id)}" title="${esc(MAU[a.mau] ? MAU[a.mau].name : '')} · ${a.len}s">${esc(a.name)} <small style="opacity:.6">${a.mau.replace('M', 'Mẫu ')} · ${a.len}s</small></span>`).join('')}</div>
-          <div class="sub" style="margin:2px 0 0">🪝 “${esc((it.angles.find(a => a.id === s) || it.angles[0]).hooks[0])}”</div>` : `<div class="sub" style="margin:3px 0 0 24px">${esc((it.facts || []).slice(0, 3).join(' · '))}</div>`}</div>`; }).join('')}</div>
+          <div class="sub" style="margin:2px 0 0">🪝 “${esc(hkT((it.angles.find(a => a.id === s) || it.angles[0]).hooks[0]))}”</div>` : `<div class="sub" style="margin:3px 0 0 24px">${esc((it.facts || []).slice(0, 3).join(' · '))}</div>`}</div>`; }).join('')}</div>
     <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn pri" id="libGo" ${picked.length ? '' : 'disabled'}>✨ Dùng kịch bản${picked.length > 1 ? ` (ghép ${picked.length} điểm nhấn)` : ''}</button>${picked.length ? '<a href="#" id="libClr" class="sub" style="margin:0">bỏ chọn</a>' : '<span class="sub" style="margin:0">Tick 1 điểm nhấn để có video tập trung, 2–3 điểm để ghép video tổng hợp.</span>'}</div>`;
   $('#libProd').onchange = e => { LIB.prod = e.target.value; LIB.sel = {}; drawLib(); };
   $('#libIn').onchange = e => libImport([...e.target.files]);
@@ -1484,6 +1486,15 @@ function libApply(L) {
   const cp = x => JSON.parse(JSON.stringify(x)), first = picks[0].an;
   let secs, hooks;
   if (picks.length === 1) { secs = cp(first.sections); hooks = cp(first.hooks); }
+  else if (picks.every(p => p.it.combo)) {   // ghép nhiều điểm nhấn: điểm ưu tiên cao để CUỐI làm cao trào
+    picks.sort((x, y) => (y.it.prio || 9) - (x.it.prio || 9));
+    const n = picks.length, prod = L.product.replace(/ Series$/, '').replace(/^OPPO /, ''), cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+    const lead = i => i === n - 1 ? 'Và cái mình mê nhất: ' : ['Thứ nhất, ', 'Thứ hai, ', 'Thứ ba, ', 'Thứ tư, '][i] || 'Tiếp theo, ';
+    hooks = [n + ' thứ trên ' + prod + ' làm mình bất ngờ. Cái cuối cùng mới là đỉnh.', 'Nếu chỉ được khoe ' + n + ' thứ về ' + prod + ', mình chọn mấy cái này.', hkT(picks[n - 1].an.hooks[0])];
+    secs = [{ part: 'HOOK', label: '', title: n + ' ĐIỀU BẤT NGỜ', kick: prod, sub: '', say: hooks[0], shot: { title: 'Người nói cầm máy, giơ ' + n + ' ngón tay', tip: '2–3s' } }]
+      .concat(picks.map(({ it }, i) => ({ part: 'Ý ' + (i + 1), label: it.combo.title, title: it.combo.title, kick: i === n - 1 ? 'Đỉnh nhất' : 'Số ' + (i + 1), sub: '', say: lead(i) + it.combo.say, shot: cp(it.combo.shot) })))
+      .concat([{ part: 'CTA', label: '', title: '', kick: '', sub: '', say: 'Bạn thích cái nào nhất trong ' + n + ' cái? Comment số cho mình nha.', shot: { title: 'Người nói giơ máy, chỉ xuống bình luận', tip: '3s' } }]);
+  }
   else {   // ghép: mở đầu của điểm nhấn đầu + thân bài từng điểm nhấn + kết của điểm nhấn cuối
     const head = cp(first.sections.filter(x => x.part === 'HOOK')), body = [];
     picks.forEach(({ it, an }) => { const b = an.sections.filter(x => !/^(HOOK|CTA|KẾT)/.test(x.part)); const pick = b.filter(x => /^Ý/.test(x.part)).slice(0, picks.length > 2 ? 1 : 2); (pick.length ? pick : b.slice(0, 1)).forEach(x => body.push(cp(x))); });
@@ -1495,7 +1506,7 @@ function libApply(L) {
   P.idea = L.product.replace(/ Series$/, '') + ' – ' + picks.map(p => p.it.name).join(' + ');
   P.mau = mk; P.mauK = mk; P.len = Math.max(...picks.map(p => p.an.len)); if (first.goal) P.goal = first.goal;
   const notes = picks.map(p => p.an.dont || p.it.dont).filter(Boolean);
-  Object.assign(P, { hooks: hooks.map(h => ({ text: h, why: '', score: clamp(Math.round(5 + hookScore(h, 0) * 1.1), 5, 10) })), hookIdx: 0, sections: secs, by: 'Thư viện ' + L.product, formulaName: MAU[mk].name + ' · ' + picks.map(p => p.an.name).join(' + '),
+  Object.assign(P, { hooks: hooks.map(h => ({ text: hkT(h), why: hkW(h), score: clamp(Math.round(5 + hookScore(hkT(h), 0) * 1.1), 5, 10) })), hookIdx: 0, sections: secs, by: 'Thư viện ' + L.product, formulaName: MAU[mk].name + ' · ' + picks.map(p => p.an.name).join(' + '),
     a: first.a || '', b: first.b || '', comment: first.comment || '', libNote: notes.join(' ') });
   S.opt.maxLen = Math.max(Number(S.opt.maxLen) || 0, P.len);
   const pi = $('#pIdea'); if (pi) pi.value = P.idea;
