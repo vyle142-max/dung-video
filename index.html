@@ -86,7 +86,7 @@ details.book summary{cursor:pointer;font-weight:700}details.book ol{padding-left
 <div id="app"></div>
 <script type="module">
 /* ===================== DỰNG VIDEO – OPPO MIỀN ĐÔNG (Đợt 1) ===================== */
-const VERSION = '2026.11.28-1700';
+const VERSION = '2026.11.28-1745';
 const W = 1080, H = 1920, FPS = 30;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -359,7 +359,7 @@ function drawPlan() {
     <div><div class="shot"><b>Cảnh ${i + 1}</b> – <span contenteditable="true" data-shot="${i}">${esc(s.shot.title)}</span><small>${esc(s.shot.tip || '')}</small></div></div></div>`;
   }).join('') + (SF ? `<p class="sub" style="margin-top:10px">✏️ Bấm vào câu để sửa · Tổng ~${Math.round(t)}s · Quay <b>${P.sections.length} cảnh</b>, mỗi cảnh <b>1 clip</b>: vừa quay vừa nói đúng câu của cảnh đó. Quay dọc, đủ sáng, nói chậm rõ.</p><button class="btn pri" id="goShot" style="margin-top:4px">🎥 Quay xong → gửi clip từng cảnh</button>` : `<p class="sub" style="margin-top:10px">✏️ Bấm vào câu bất kỳ để sửa · Tổng ~${Math.round(t)}s · 1 đoạn người nói (đọc liền một lần theo kịch bản) + ${P.sections.length} cảnh điện thoại</p>`);
   const gs = $('#goShot'); if (gs) gs.onclick = () => goStep(3);
-  el.querySelectorAll('[data-say]').forEach(d => d.onblur = () => { const i = +d.dataset.say; P.sections[i].say = cleanText(d.textContent); if (i === 0 && P.hooks[P.hookIdx]) P.hooks[P.hookIdx].text = P.sections[0].say; syncScriptToEditor(); });
+  el.querySelectorAll('[data-say]').forEach(d => d.onblur = () => { const i = +d.dataset.say; P.sections[i].say = cleanText(d.textContent); if (i === 0 && P.hooks[P.hookIdx]) P.hooks[P.hookIdx].text = P.sections[0].say; syncScriptToEditor(); if (P.flow === 'shot' && shotClips().length) { drawShotSlots(); direct(false); } });
   el.querySelectorAll('[data-shot]').forEach(d => d.onblur = () => { P.sections[+d.dataset.shot].shot.title = cleanText(d.textContent); drawSlots(); });
 }
 function teleprompter() {
