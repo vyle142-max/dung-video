@@ -14,7 +14,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.45 "Be Vietnam Pro",syst
 button,input,select,textarea{font:inherit;color:inherit}
 .hidden{display:none!important}
 .top{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:#121418;position:sticky;top:0;z-index:5}
-.top h1{margin:0;font-size:17px;font-weight:800;color:var(--brand)}.top .sp{flex:1}.top .me{color:var(--muted);font-size:13px}
+.top h1{margin:0;white-space:nowrap;font-size:17px;font-weight:800;color:var(--brand)}.top .sp{flex:1}.top .me{color:var(--muted);font-size:13px}
 .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card2);border-radius:10px;padding:8px 13px;cursor:pointer;font-weight:600;font-size:13px;white-space:nowrap}
 .btn:hover{border-color:#3a414c}.btn:disabled{opacity:.5;cursor:not-allowed}
 .btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}.btn.pri:hover{background:var(--brand2)}
@@ -63,8 +63,14 @@ details.book summary{cursor:pointer;font-weight:700}details.book ol{padding-left
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .mob{display:none;padding:10px 16px;background:#3d3112;color:var(--warn);font-size:13px}
 
-.steps{display:flex;gap:6px;margin-left:14px;flex-wrap:wrap}.st{padding:6px 13px;border-radius:999px;background:var(--card2);color:var(--muted);font-weight:700;font-size:12.5px;border:1px solid var(--line);cursor:pointer}.st.on{background:var(--brand);border-color:var(--brand);color:#fff}.st.ok{color:var(--brand)}
+.steps{display:flex;gap:6px;margin-left:6px;flex-wrap:wrap}.st{padding:6px 13px;border-radius:999px;background:var(--card2);color:var(--muted);font-weight:700;font-size:12.5px;border:1px solid var(--line);cursor:pointer}.st.on{background:var(--brand);border-color:var(--brand);color:#fff}.st.ok{color:var(--brand)}
 .wrap2{display:grid;grid-template-columns:420px minmax(0,1fr);gap:14px;padding:14px 16px;align-items:start}
+.wrap2.one{grid-template-columns:minmax(0,1fr);max-width:1040px;margin:0 auto}
+.home{max-width:1040px;margin:0 auto;padding:22px 16px}.home h2{margin:0 0 4px;font-size:20px}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:16px 0 22px}
+.mode{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;cursor:pointer;text-align:left;color:var(--text);font:inherit;transition:.15s}
+.mode:hover{border-color:var(--brand);transform:translateY(-2px)}.mode .ic{font-size:38px}.mode b{display:block;font-size:17px;margin:8px 0 4px}.mode small{color:var(--muted);line-height:1.45;display:block}
+.modepill{padding:5px 11px;border-radius:999px;background:rgba(31,164,99,.14);color:var(--brand);font-weight:700;font-size:12.5px;border:1px solid rgba(31,164,99,.4);white-space:nowrap}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.chip{padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card2);font-size:12.5px;cursor:pointer;user-select:none}.chip.on{border-color:var(--brand);background:#123d27;color:#7ee2a8}
 .lbl{font-size:12px;color:var(--muted);font-weight:700;margin-top:6px}
 .hook{border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-bottom:7px;background:var(--card2);cursor:pointer}.hook.on{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand) inset}.hook small{display:block;color:var(--muted);font-size:11.5px}
@@ -86,7 +92,7 @@ details.book summary{cursor:pointer;font-weight:700}details.book ol{padding-left
 <div id="app"></div>
 <script type="module">
 /* ===================== DỰNG VIDEO – OPPO MIỀN ĐÔNG (Đợt 1) ===================== */
-const VERSION = '2026.11.28-1745';
+const VERSION = '2026.12.01-1730';
 const W = 1080, H = 1920, FPS = 30;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -319,7 +325,8 @@ function normScript(o) {   // chuẩn hoá kết quả AI (đôi khi AI bọc th
   return o;
 }
 async function makeScript(again) {
-  S.plan.flow = ''; S.plan.v20 = null;
+  const idea0 = $('#pIdea').value; if (!again && idea0.trim() && await pjFresh()) $('#pIdea').value = idea0;
+  S.plan.mode = 'free'; S.plan.flow = ''; S.plan.v20 = null;
   const P = S.plan; P.idea = $('#pIdea').value.trim();
   if (!P.idea) return toast('Nhập ý tưởng video trước nha.', true);
   P.mauK = mauOf(); P.a = P.b = P.comment = '';
@@ -516,9 +523,64 @@ async function aiSlots(manual) {
 }
 
 /* ---------- Khung giao diện ---------- */
+/* ---------- 3 phần dựng video ---------- */
+const MODES = {
+  v20: { ic: '🎬', name: '20 video xây kênh', desc: 'Chọn 1 trong 20 kịch bản → xem từng cảnh, lời thoại và cách đặt máy → quay từng cảnh rồi up clip, web tự ghép.' },
+  reno: { ic: '📱', name: 'Video sản phẩm mới', desc: 'Chọn điểm nhấn từ thư viện kịch bản sản phẩm (file nạp trên máy này) → có kịch bản và danh sách cảnh quay ngay.' },
+  free: { ic: '💡', name: 'Video sáng tạo', desc: 'Tự gõ ý tưởng, chọn mục tiêu, giọng điệu, độ dài → web lên kịch bản (có thể dùng AI) rồi dựng.' },
+};
+function modeName(k) { if (k === 'reno') { try { const l = JSON.parse(load('vs_libs') || '[]'); if (l.length) return 'Video ' + l.map(x => String(x.product || '').replace(/^OPPO /, '').replace(/ Series$/, '')).filter(Boolean).slice(0, 2).join(' / '); } catch (e) {} } return MODES[k].name; }
+function modeOf(plan) { const p = plan || {}; return p.mode || (p.v20 ? 'v20' : /^Thư viện/.test(p.by || '') ? 'reno' : (p.sections || []).length || p.idea ? 'free' : ''); }
+function pjOwner() { return S.me ? String(S.me.username || S.me.name || '') : ''; }
+function hasWork() { return S.clips.length > 0 || (S.plan.sections || []).length > 0; }
+function pjClear() {
+  Player.pause(); S.projId = null; S.projName = ''; S.clips = []; S.variants = []; S.cur = 0; Player.plan = null; S.music = null; S.slots = {}; S.slotsLocked = false; S.bmap = {};
+  Object.assign(S.plan, { idea: '', hooks: [], hookIdx: 0, sections: [], a: '', b: '', comment: '', by: '', flow: '', v20: null, libNote: '', formulaName: '', mode: '' }); S.opt.script = ''; S.opt.hook = '';
+  const st = $('#pjSt'); if (st) st.textContent = '';
+}
+// có clip đang dở → cất vào Dự án rồi mở dự án trống cùng phần (để clip cũ không dính sang kịch bản mới)
+async function pjFresh() {
+  if (!S.clips.length) return false;
+  const m = S.plan.mode, old = S.projName || pjName();
+  try { await pjSave(true); } catch (e) {}
+  pjClear(); S.plan.mode = m; app(); toast('Đã cất “' + esc(old) + '” vào 📁 Dự án. Bắt đầu dự án mới.');
+  return true;
+}
+async function pickMode(m) {
+  S.home = false;
+  if (S.plan.mode === m) { goStep(S.step || 1); return; }
+  if (hasWork()) { const old = S.projName || pjName(); try { await pjSave(true); } catch (e) {} toast('Đã cất “' + esc(old) + '” vào 📁 Dự án.'); }
+  pjClear(); S.plan.mode = m; S.step = 1; app();
+}
+function newDialog() {
+  if (!hasWork()) { pjClear(); S.home = true; app(); return; }
+  const ov = document.createElement('div'); ov.className = 'ov';
+  ov.innerHTML = `<div class="box" style="width:min(460px,94vw)"><h3 style="margin:0 0 6px">➕ Tạo dự án mới</h3>
+    <p class="sub">Kịch bản và ${S.clips.length} clip hiện tại sẽ được cất vào <b>📁 Dự án</b> (mở lại làm tiếp lúc nào cũng được). Đặt tên để dễ tìm:</p>
+    <input class="inp" id="nwNm" value="${esc(S.projName || pjName())}">
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn ghost" id="nwX">Huỷ</button><button class="btn pri" id="nwOk">💾 Lưu & tạo mới</button></div></div>`;
+  document.body.appendChild(ov); const close = () => ov.remove();
+  ov.onclick = e => { if (e.target === ov) close(); }; $('#nwX').onclick = close;
+  const inp = $('#nwNm'); inp.focus(); inp.select(); inp.onkeydown = e => { if (e.key === 'Enter') $('#nwOk').click(); };
+  $('#nwOk').onclick = async () => { const nm = cleanText(inp.value) || pjName(); $('#nwOk').disabled = true; S.projName = nm; try { await pjSave(true); } catch (e) {} close(); pjClear(); S.home = true; app(); toast('Đã lưu “' + esc(nm) + '”. Chọn phần để làm video mới.'); };
+}
+async function drawHomeRecent() {
+  const el = $('#homeRecent'); if (!el) return; const l = (await pjList()).slice(0, 4); if (!l.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="lbl" style="margin:0 0 6px">⏪ Làm tiếp dự án gần đây</div>` + l.map(p => { const m = MODES[modeOf(p.plan)]; return `<div style="display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;background:var(--card)">
+    <span style="font-size:22px">${m ? m.ic : '🎞️'}</span><div style="flex:1;min-width:0"><b>${esc(p.name)}</b>${p.id === S.projId ? ' <span class="pill g">đang mở</span>' : ''}<div class="sub" style="margin:2px 0 0">${m ? esc(modeName(modeOf(p.plan))) + ' · ' : ''}${new Date(p.at).toLocaleString('vi-VN')} · ${(p.clips || []).length} clip</div></div>
+    <button class="btn sm" data-hro="${p.id}">Mở</button></div>`; }).join('') + `<p class="sub" style="margin:4px 0 0">Xem tất cả ở nút <b>📁 Dự án</b> trên cùng.</p>`;
+  el.querySelectorAll('[data-hro]').forEach(b => b.onclick = async () => { S.home = false; if (b.dataset.hro === S.projId) { goStep(S.step || 1); return; } if (hasWork()) { try { await pjSave(true); } catch (e) {} } pjOpen(b.dataset.hro); });
+}
 function goStep(n) {
+  const m = S.plan.mode, home = !m || S.home;
   S.step = n; document.querySelectorAll('[data-step]').forEach(b => { b.classList.toggle('on', +b.dataset.step === n); b.classList.toggle('ok', +b.dataset.step < n); });
-  $('#vPlan').classList.toggle('hidden', n > 2); $('#vEdit').classList.toggle('hidden', n < 3);
+  $('#vHome').classList.toggle('hidden', !home); $('#stepsBar').classList.toggle('hidden', home);
+  const mp = $('#modePill'); mp.classList.toggle('hidden', !m); if (m) mp.textContent = MODES[m].ic + ' ' + modeName(m);
+  document.querySelectorAll('[data-mode]').forEach(e => e.classList.toggle('hidden', e.dataset.mode !== m));
+  document.querySelectorAll('[data-nomode]').forEach(e => e.classList.toggle('hidden', e.dataset.nomode === m));
+  $('#pkCol').classList.toggle('hidden', n !== 1); $('#pvCol').classList.toggle('hidden', n !== 2);
+  $('#vPlan').classList.toggle('hidden', home || n > 2); $('#vEdit').classList.toggle('hidden', home || n < 3);
+  if (home) { drawHomeRecent(); window.scrollTo(0, 0); return; }
   if (n === 3) { drawSlots(); drawShotSlots(); }
   flowUI();
   window.scrollTo(0, 0);
@@ -529,14 +591,20 @@ function app() {
   const P = S.plan;
   $('#app').innerHTML = `
   <div class="top"><h1>🎬 Dựng video TikTok</h1><span class="pill">v${VERSION}</span>
-    <div class="steps">${['Ý tưởng', 'Kịch bản & cảnh quay', 'Gửi clip', 'Dựng & xuất'].map((n, i) => `<button class="st" data-step="${i + 1}">${i + 1}. ${n}</button>`).join('')}</div>
-    <span class="sp"></span><span class="sub" id="pjSt" style="margin:0"></span><button class="btn sm" id="pjBtn">📁 Dự án</button><span class="me">${esc(S.me.name || '')}</span><button class="btn sm ghost" id="logout">Thoát</button></div>
+    <button class="btn sm" id="homeBtn">🏠 Trang chọn</button><span class="modepill hidden" id="modePill"></span>
+    <div class="steps" id="stepsBar">${['Chọn kịch bản', 'Xem kịch bản', 'Up clip', 'Dựng & xuất'].map((n, i) => `<button class="st" data-step="${i + 1}">${i + 1}. ${n}</button>`).join('')}</div>
+    <span class="sp"></span><span class="sub" id="pjSt" style="margin:0"></span><button class="btn sm pri" id="newBtn">➕ Tạo mới</button><button class="btn sm" id="pjBtn">📁 Dự án</button><span class="me">${esc(S.me.name || '')}</span><button class="btn sm ghost" id="logout">Thoát</button></div>
   <div class="mob">Nên dùng máy tính + Chrome để dựng và xuất video mượt nhất.</div>
-  <div class="wrap2" id="vPlan">
-    <div>
-      <div class="card"><h3>🎬 Dự án 20 video xây kênh <span class="pill g">quay theo cảnh</span></h3><div id="v20Box"></div></div>
-      <div class="card"><h3>📚 Thư viện kịch bản <span class="pill g">không cần AI</span></h3><div id="libBox"></div></div>
-      <div class="card"><h3>💡 Bạn muốn làm video gì?</h3>
+  <div class="home hidden" id="vHome">
+    <h2>Bạn muốn dựng video gì?</h2><p class="sub" style="margin:0">Chọn 1 phần. Mỗi phần đi theo 3 bước: <b>chọn kịch bản → xem kịch bản & cách đặt máy → up clip, dựng và xuất</b>.</p>
+    <div class="modes">${Object.entries(MODES).map(([k, m]) => `<button class="mode" data-pick="${k}"><span class="ic">${m.ic}</span><b>${esc(modeName(k))}</b><small>${esc(m.desc)}</small></button>`).join('')}</div>
+    <div id="homeRecent"></div>
+  </div>
+  <div class="wrap2 one" id="vPlan">
+    <div id="pkCol">
+      <div class="card" data-mode="v20"><h3>🎬 Dự án 20 video xây kênh <span class="pill g">quay theo cảnh</span></h3><div id="v20Box"></div></div>
+      <div class="card" data-mode="reno"><h3>📱 Kịch bản sản phẩm <span class="pill g">không cần AI</span></h3><div id="libBox"></div></div>
+      <div class="card" data-mode="free"><h3>💡 Bạn muốn làm video gì?</h3>
         <textarea class="inp" id="pIdea" placeholder="VD: Giới thiệu Reno chụp đêm đẹp, mời khách ghé shop dịp cuối tuần có quà">${esc(P.idea)}</textarea>
         <div class="lbl">Mục tiêu</div>${chips('cGoal', GOALS, P.goal)}
         <div class="lbl">Người xem</div>${chips('cAud', AUDS, P.aud)}
@@ -551,7 +619,7 @@ function app() {
           <p class="sub" style="margin-top:6px">Vào <b>aistudio.google.com</b> → đăng nhập Google → <b>Get API key</b> → <b>Create API key</b> → dán vào đây. Key chỉ lưu trên máy này. Không đưa thông tin sản phẩm chưa ra mắt / tài liệu nội bộ vào AI.</p>
           <div class="row2"><input class="inp" id="gemKey" type="password" placeholder="Dán API key…" value="${esc(S.gemKey)}"><button class="btn" id="gemSave">Lưu key</button></div></details>
       </div>
-      <div class="card"><h3>🎞️ Video mẫu để học hiệu ứng</h3>
+      <div class="card" data-mode="free"><h3>🎞️ Video mẫu để học hiệu ứng</h3>
         <p class="sub">Dán link TikTok mẫu để lưu tham khảo. Để web <b>học nhịp cắt, màu, kiểu chuyển cảnh</b>, hãy tải video mẫu về máy (TikTok: Chia sẻ → Lưu video) rồi thả file vào đây.</p>
         <div class="row2"><input class="inp" id="lkIn" placeholder="https://www.tiktok.com/@…/video/…"><button class="btn" id="lkAdd">+ Thêm link</button></div>
         <div id="links"></div>
@@ -559,11 +627,12 @@ function app() {
         <div id="smpSt" class="sub" style="margin-top:6px"></div>
       </div>
     </div>
-    <div>
-      <div class="card"><h3>🪝 Chọn câu hook (0–2s)</h3><div id="hooks"></div></div>
+    <div id="pvCol">
+      <div style="margin:0 0 10px"><button class="btn sm ghost" id="backPick">⬅ Chọn kịch bản khác</button></div>
+      <div class="card" data-nomode="v20"><h3>🪝 Chọn câu hook (0–2s)</h3><div id="hooks"></div></div>
       <div class="card"><h3 style="justify-content:space-between">📋 Kịch bản & danh sách cảnh quay <span style="display:flex;gap:6px"><button class="btn sm" id="tpBtn">📱 Đọc kịch bản</button><button class="btn sm" id="dlShots">⬇️ Tải danh sách cảnh</button><button class="btn sm" id="reGen">🎲 Viết lại</button></span></h3>
         <div id="planOut"></div>
-        <div style="text-align:right;margin-top:10px"><button class="btn sm ghost" id="skipPlan">Bỏ qua, tự dựng từ clip có sẵn →</button> <button class="btn pri" id="toClips">Đã quay xong → Gửi clip</button></div></div>
+        <div style="text-align:right;margin-top:10px" data-nomode="v20"><button class="btn sm ghost" id="skipPlan">Bỏ qua, tự dựng từ clip có sẵn →</button> <button class="btn pri" id="toClips">Đã quay xong → Gửi clip</button></div></div>
     </div>
   </div>
   <div class="wrap hidden" id="vEdit">
@@ -621,6 +690,10 @@ function app() {
   </div>`;
   $('#logout').onclick = () => { store('vs_tok', null); location.reload(); };
   $('#pjBtn').onclick = () => pjDialog();
+  $('#newBtn').onclick = () => newDialog();
+  $('#homeBtn').onclick = () => { Player.pause(); S.home = true; goStep(S.step); };
+  $('#backPick').onclick = () => goStep(1);
+  document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => pickMode(b.dataset.pick));
   document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => goStep(+b.dataset.step));
   // bước 1
   const chipBind = (id, key, num) => document.querySelectorAll('#' + id + ' .chip').forEach(c => c.onclick = () => { P[key] = num ? +c.dataset.v : c.dataset.v; document.querySelectorAll('#' + id + ' .chip').forEach(x => x.classList.toggle('on', x === c)); });
@@ -1449,9 +1522,10 @@ function buildPlan(key, seed) {
 /* ===================== DỰ ÁN 20 VIDEO XÂY KÊNH PG – chọn video → quay từng cảnh → web tự ghép ===================== */
 const V20 = [{"n":1,"w":1,"tuyen":"Con người","title":"Xin chào những người lạ!","goal":"Ra mắt kênh, cho khách biết bạn là ai, làm ở shop nào.","sec":"45–60","note":"Video ghim đầu kênh. Giữ nguyên 7 câu, không thêm bớt. Không giới thiệu máy, không nói giá. Câu 4 nói thật cảm xúc, không cần diễn.","mau":"M2","scenes":[{"title":"XIN CHÀO","say":"Xin chào những người lạ! Cảm ơn bạn đã ở lại và không lướt qua video này.","shot":"Bạn nói vào camera, từ ngực trở lên","tip":"Quay dọc, máy ngang tầm mắt, mặt hướng ra chỗ sáng"},{"title":"{ten}","say":"Mình tên là {ten}, hiện đang là Tư vấn bán hàng OPPO tại cửa hàng {shop}, tỉnh {tinh}.","shot":"Cùng góc máy, tiếp tục nói","tip":"Có thể quay liền 1 clip rồi cắt – hoặc mỗi câu 1 clip"},{"title":"HƠI HỒI HỘP","say":"Đây là video đầu tiên của mình nên cũng có chút hồi hộp.","shot":"Cùng góc máy, cười nhẹ","tip":"Nói thật cảm xúc"},{"title":"BẠN THÌ SAO?","say":"Còn bạn thì sao? Bạn tên gì, đến từ đâu? Hãy comment cho mình biết nhé!","shot":"Cùng góc máy, chỉ tay xuống dưới (phần bình luận)","tip":""},{"title":"CẢM ƠN","say":"Mình muốn xem video đầu tiên này sẽ đi được bao xa và kết nối được với bao nhiêu người. Cảm ơn bạn đã ở đây!","shot":"Cùng góc máy, vẫy tay chào","tip":"Giữ nụ cười 1 giây sau câu cuối"}]},{"n":2,"w":1,"tuyen":"Con người","title":"Một ngày đi làm của mình","goal":"Người xem thấy bạn là người thật, làm việc thật ở shop.","sec":"30–45","note":"Không quay màn hình máy tính, phiếu, giá niêm yết. Quay lưng khách, không quay mặt khách.","mau":"M2","scenes":[{"title":"1 NGÀY Ở SHOP","say":"Một ngày làm tư vấn điện thoại ở {shop} thì làm những gì? Theo mình nha.","shot":"Bạn nói vào camera trước cửa shop","tip":"3–4 giây"},{"title":"BUỔI SÁNG","say":"Buổi sáng, mình mở shop, lau sạch và sạc đầy máy demo.","shot":"Cận tay lau máy, cắm sạc","tip":"3–4 giây, chữ to"},{"title":"TRONG CA","say":"Trong ca thì tư vấn, cho khách cầm thử máy thoải mái.","shot":"Quay từ sau lưng khách lúc bạn đưa máy","tip":"Không quay mặt khách"},{"title":"CUỐI CA","say":"Cuối ca, mình ghi lại những câu khách hỏi để làm video cho các bạn.","shot":"Cận tay ghi sổ / ghi chú điện thoại","tip":"3–4 giây"},{"title":"","say":"Bạn muốn xem mình làm gì nữa ở shop? Comment nhé.","shot":"Bạn nói vào camera, vẫy tay","tip":""}]},{"n":3,"w":1,"tuyen":"Trải nghiệm","title":"Hậu trường: chuẩn bị máy demo trước ca","goal":"Cho thấy sự chỉn chu. Khách tin người chuẩn bị kỹ.","sec":"25–40","note":"Ảnh mẫu trên máy demo phải là ảnh bạn tự chụp hoặc ảnh của hãng.","mau":"M1","scenes":[{"title":"3 VIỆC","say":"Trước khi khách tới, mình luôn làm 3 việc này với máy demo.","shot":"Bạn nói vào camera, cầm máy demo","tip":""},{"title":"VIỆC 1","say":"Một: sạc đầy, lau sạch màn hình và camera.","shot":"Cận tay lau camera, màn hình","tip":"Quay chậm, đủ sáng"},{"title":"VIỆC 2","say":"Hai: mở sẵn những thứ khách hay thử, như camera và ảnh mẫu.","shot":"Cận tay mở camera, album ảnh mẫu","tip":""},{"title":"VIỆC 3","say":"Ba: kiểm tra máy chạy ổn, đúng phiên bản mới nhất.","shot":"Cận màn hình phần cài đặt / cập nhật","tip":""},{"title":"","say":"Lần tới ra shop, bạn muốn thử tính năng nào trước? Comment cho mình chuẩn bị nha.","shot":"Bạn nói vào camera","tip":""}]},{"n":4,"w":1,"tuyen":"Kiến thức","title":"Câu khách hỏi nhiều nhất tuần này","goal":"Biến câu hỏi thật ở quầy thành nội dung hữu ích.","sec":"30–45","note":"Chỉ trả lời điều đã kiểm. Chưa chắc thì nói “mình kiểm lại rồi báo”. Sửa các chỗ [ ] trước khi quay.","mau":"M3","scenes":[{"title":"KHÁCH HỎI","say":"Tuần này khách hỏi mình câu này nhiều nhất: [câu hỏi].","shot":"Bạn nói vào camera","tip":"Ghi câu hỏi thật của khách"},{"title":"KHI NÀO GẶP?","say":"Thường là khi [tình huống khách hay gặp].","shot":"Bạn nói, tay cầm máy demo","tip":""},{"title":"TRẢ LỜI","say":"[Trả lời ngắn 2–3 ý dễ hiểu].","shot":"Cận tay thao tác trên máy demo","tip":"Demo đúng điều đang nói"},{"title":"NHỚ NHA","say":"Nhớ giúp mình một điều: [điều cần nhớ].","shot":"Bạn nói vào camera","tip":""},{"title":"","say":"Bạn còn thắc mắc gì? Comment để mình làm video tiếp.","shot":"Bạn chỉ xuống phần bình luận","tip":""}]},{"n":5,"w":1,"tuyen":"Con người","title":"Vì sao mình làm tư vấn điện thoại","goal":"Câu chuyện cá nhân giúp khách nhớ bạn.","sec":"40–60","note":"Kể chuyện thật, không bịa. Không nhắc tên khách. Sửa các chỗ [ ] thành chuyện của bạn.","mau":"M2","scenes":[{"title":"VÌ SAO?","say":"Có người hỏi mình: sao lại chọn làm tư vấn điện thoại?","shot":"Bạn ngồi nói chuyện tự nhiên","tip":"1 góc máy, có thể ngồi"},{"title":"LÚC BẮT ĐẦU","say":"Hồi mới bắt đầu, [1 chi tiết thật lúc mới làm].","shot":"Cùng góc máy","tip":""},{"title":"NIỀM VUI","say":"Có lần mình giúp một khách chọn đúng máy, [khách vui ra sao], mình nhớ hoài.","shot":"Cùng góc máy","tip":""},{"title":"KÊNH NÀY","say":"Nên trên kênh này, mình muốn giúp bạn [điều bạn muốn giúp người xem].","shot":"Cùng góc máy, cười","tip":""},{"title":"","say":"Còn bạn, công việc bạn yêu thích nhất là gì?","shot":"Cùng góc máy","tip":""}]},{"n":6,"w":2,"tuyen":"Kiến thức","title":"1 mẹo dùng máy ai cũng nên biết","goal":"Cho người xem 1 điều làm được ngay.","sec":"20–35","note":"Kiểm đúng menu trên máy và phiên bản đang dùng trước khi quay. Sửa các chỗ [ ].","mau":"M1","scenes":[{"title":"MẸO HAY","say":"Điện thoại bạn có sẵn tính năng này mà nhiều người chưa dùng.","shot":"Bạn nói vào camera, giơ máy","tip":""},{"title":"[TÊN MẸO]","say":"[Tên mẹo] giúp bạn [việc gì].","shot":"Cận màn hình tính năng","tip":"Quay bằng máy khác"},{"title":"LÀM THEO","say":"Vào [bước 1], rồi [bước 2], chọn [bước 3] là xong.","shot":"Cận màn hình, tay làm chậm từng bước","tip":"Mỗi bước dừng 1 giây"},{"title":"KẾT QUẢ","say":"Và đây là kết quả.","shot":"Cận màn hình kết quả","tip":""},{"title":"","say":"Bạn thử chưa? Làm được thì comment “ok” nha.","shot":"Bạn nói vào camera","tip":""}]},{"n":7,"w":2,"tuyen":"Trải nghiệm","title":"Thử camera khi chụp hàng để bán","goal":"Dạy cách thử camera theo đúng việc khách cần.","sec":"30–45","note":"Nói rõ “ảnh thử trong điều kiện tại quầy”. Không so máy khác. Vật mẫu không có thông tin riêng.","mau":"M2","scenes":[{"title":"CHỤP HÀNG BÁN","say":"Bạn đổi máy vì muốn chụp hàng bán online rõ hơn? Thử vầy nè.","shot":"Bạn nói vào camera, cầm 1 món hàng mẫu","tip":""},{"title":"BƯỚC 1","say":"Chọn một món đồ mẫu, để ở chỗ sáng ngay tại quầy.","shot":"Cận tay đặt món đồ, chụp","tip":""},{"title":"PHÓNG TO","say":"Chụp xong mở ảnh, phóng to chỗ chi tiết cần rõ như chữ, đường may.","shot":"Cận màn hình, 2 ngón phóng to ảnh","tip":""},{"title":"","say":"Đây là ảnh thử trong điều kiện tại quầy. Bạn hay chụp loại hàng gì? Comment, mình gợi ý cách thử.","shot":"Bạn nói vào camera","tip":""}]},{"n":8,"w":2,"tuyen":"Trải nghiệm","title":"Chụp người thân trong nhà: nên thử gì","goal":"Gắn camera với nhu cầu gia đình.","sec":"30–45","note":"Dùng đồng nghiệp đã đồng ý xuất hiện. Không quay trẻ em. Không dùng 1 lần chụp để nói máy luôn đẹp nhất.","mau":"M2","scenes":[{"title":"CHỤP NGƯỜI THÂN","say":"Mua máy để chụp người thân trong nhà thì đừng chỉ thử chụp cảnh.","shot":"Bạn nói vào camera","tip":""},{"title":"ÁNH SÁNG TRONG NHÀ","say":"Thử chụp người ở chỗ ánh sáng giống trong nhà mình.","shot":"Chụp đồng nghiệp ở góc đèn trong shop","tip":"Đồng nghiệp đã đồng ý"},{"title":"ẢNH NHIỀU NGƯỜI","say":"Thử thêm một tấm nhiều người xem có đủ người, đủ sáng không.","shot":"Chụp 2–3 đồng nghiệp","tip":""},{"title":"XEM ẢNH","say":"Rồi xem kỹ: mặt có rõ không, màu da có tự nhiên không.","shot":"Cận màn hình mở ảnh, phóng to mặt","tip":""},{"title":"","say":"Bạn hay chụp ai nhất? Kể mình nghe.","shot":"Bạn nói vào camera","tip":""}]},{"n":9,"w":2,"tuyen":"Kiến thức","title":"3 câu tự hỏi trước khi đổi điện thoại","goal":"Giúp khách biết mình cần gì trước khi ra shop.","sec":"25–40","note":"Không báo giá cụ thể trong video.","mau":"M1","scenes":[{"title":"ĐỪNG MUA SAI","say":"Trước khi đổi máy, tự hỏi 3 câu này để khỏi mua sai.","shot":"Bạn nói vào camera","tip":""},{"title":"CÂU 1","say":"Một: mình dùng máy nhiều nhất cho việc gì?","shot":"Bạn nói, giơ 1 ngón tay","tip":"Chữ câu hỏi hiện to"},{"title":"CÂU 2","say":"Hai: máy cũ đang khó chịu ở điểm nào?","shot":"Bạn nói, giơ 2 ngón tay","tip":""},{"title":"CÂU 3","say":"Ba: khoảng tiền mình muốn chi là bao nhiêu?","shot":"Bạn nói, giơ 3 ngón tay","tip":""},{"title":"","say":"Trả lời 3 câu này vào comment, mình gợi ý cách thử máy cho bạn.","shot":"Bạn chỉ xuống phần bình luận","tip":""}]},{"n":10,"w":2,"tuyen":"Trải nghiệm","title":"Máy truyền thông tháng này trong 1 tình huống","goal":"Giới thiệu máy chủ lực bằng tình huống thật, không đọc thông số.","sec":"30–45","note":"Không nói giá, chưa nói pin/sạc khi chưa đối chiếu bản VN. Thông số chỉ lấy từ trang hãng. Không có máy demo thì dùng ảnh/clip chính hãng.","mau":"M2","scenes":[{"title":"{may}","say":"Một tính năng của {may} mình thích nhất khi [tình huống].","shot":"Bạn nói vào camera, cầm {may}","tip":"Quay ở shop"},{"title":"TÌNH HUỐNG","say":"Ví dụ lúc [đi chơi / chụp tối / quay video], bạn chỉ cần [làm gì].","shot":"Cảnh minh hoạ tình huống","tip":""},{"title":"THỬ LUÔN","say":"Mình thử luôn nè.","shot":"Cận tay demo đúng 1 tính năng","tip":"Chỉ 1 tính năng"},{"title":"KẾT QUẢ","say":"Kết quả là [kết quả], mình thấy [cảm nhận thật].","shot":"Cận màn hình kết quả","tip":""},{"title":"","say":"Bạn muốn xem tính năng nào tiếp?","shot":"Bạn nói vào camera","tip":""}]},{"n":11,"w":3,"tuyen":"Kiến thức","title":"Chọn máy cho bố mẹ: thử cùng nhau","goal":"Cho thấy cách tư vấn tận tâm, xây niềm tin.","sec":"30–45","note":"Không chê máy hãng khác. Nói đúng tính năng đã kiểm.","mau":"M1","scenes":[{"title":"CHO BỐ MẸ","say":"Mua máy cho bố mẹ, nhớ thử 3 điều này cùng bố mẹ.","shot":"Bạn nói vào camera","tip":""},{"title":"CHỮ TO","say":"Một: chữ to có dễ đọc không.","shot":"Đồng nghiệp đóng vai người lớn tuổi, cầm máy đọc","tip":"Cận tay + màn hình"},{"title":"NGHE RÕ","say":"Hai: gọi điện, nghe có rõ không.","shot":"Đồng nghiệp áp máy nghe gọi","tip":""},{"title":"DỄ DÙNG","say":"Ba: mở Zalo, tìm ứng dụng có dễ không.","shot":"Cận tay mở Zalo","tip":""},{"title":"","say":"Bạn đang tìm máy cho ai trong nhà?","shot":"Bạn nói vào camera","tip":""}]},{"n":12,"w":3,"tuyen":"Tương tác","title":"Trả lời bình luận bằng video","goal":"Cho người bình luận thấy họ được trả lời. Kênh sống hơn.","sec":"20–40","note":"Chưa có bình luận thì lấy câu hỏi thật của khách ở quầy. Sửa các chỗ [ ].","mau":"M3","scenes":[{"title":"TRẢ LỜI BẠN","say":"Bạn [tên/nick] hỏi: [bình luận]. Mình trả lời nè.","shot":"Bạn nói vào camera (dùng tính năng trả lời bằng video)","tip":"Gắn bình luận lên màn hình"},{"title":"TRẢ LỜI","say":"[Trả lời ngắn].","shot":"Bạn nói, hoặc cận tay demo nếu cần","tip":""},{"title":"","say":"Ai còn câu hỏi, comment tiếp nha.","shot":"Bạn nói vào camera","tip":""}]},{"n":13,"w":3,"tuyen":"Kiến thức","title":"Mua máy mới: chuyển dữ liệu máy cũ sao cho dễ","goal":"Giải nỗi lo “mua rồi không biết dùng”.","sec":"30–50","note":"Dùng máy và dữ liệu mẫu, không dùng máy hay dữ liệu thật của khách. Kiểm đúng các bước trên máy trước khi quay.","mau":"M1","scenes":[{"title":"SỢ MẤT DỮ LIỆU?","say":"Mua máy mới mà sợ mất danh bạ, hình ảnh? Coi cái này.","shot":"Bạn nói vào camera, cầm 2 máy","tip":""},{"title":"CHUẨN BỊ","say":"Chuẩn bị: sạc 2 máy, kết nối cùng wifi.","shot":"Cận 2 máy cạnh nhau","tip":""},{"title":"LÀM THEO","say":"Mở [ứng dụng chuyển dữ liệu] trên 2 máy, rồi [các bước].","shot":"Cận tay làm từng bước trên 2 máy","tip":"Phụ đề từng bước"},{"title":"KIỂM TRA","say":"Xong rồi kiểm tra lại danh bạ và ảnh là đủ.","shot":"Cận màn hình danh bạ, album","tip":""},{"title":"","say":"Ai cần mình hướng dẫn tận nơi thì ghé shop nhé.","shot":"Bạn nói vào camera","tip":""}]},{"n":14,"w":3,"tuyen":"Kiến thức","title":"Phân vân 2 máy: chọn theo việc mình cần","goal":"Dạy cách so sánh công bằng. Khách tin vì bạn không ép.","sec":"30–45","note":"Không hạ thấp hãng khác, không so số đo khi chưa kiểm. Dùng 2 máy OPPO khác tầm giá.","mau":"M1","scenes":[{"title":"ĐANG PHÂN VÂN?","say":"Đang phân vân giữa 2 máy? Đừng hỏi máy nào tốt hơn, hỏi cái này.","shot":"Bạn cầm 2 máy 2 tay","tip":""},{"title":"VIỆC CỦA BẠN","say":"Liệt kê 2 đến 3 việc bạn dùng nhiều nhất.","shot":"Cận tay viết lên tờ giấy","tip":""},{"title":"THỬ GIỐNG NHAU","say":"Rồi thử cùng một bài thử trên 2 máy.","shot":"Cận 2 máy làm cùng 1 việc","tip":""},{"title":"CHỌN","say":"Máy nào hợp việc của mình thì chọn máy đó.","shot":"Bạn nói vào camera","tip":""},{"title":"","say":"Bạn đang phân vân 2 máy nào? Comment nhé.","shot":"Bạn chỉ xuống phần bình luận","tip":""}]},{"n":15,"w":3,"tuyen":"Trải nghiệm","title":"Ra shop nên thử gì trước khi mua","goal":"Kéo khách từ video ra shop.","sec":"30–45","note":"Bảo hành và khuyến mãi phải hỏi Sale trước khi nói.","mau":"M2","scenes":[{"title":"THỬ 3 THỨ","say":"Ra shop thử máy, đừng chỉ cầm lên ngắm. Thử 3 thứ này.","shot":"Bạn đứng ở quầy, cầm máy","tip":""},{"title":"VIỆC CỦA BẠN","say":"Một: thử đúng việc bạn làm nhiều nhất.","shot":"Cận tay demo","tip":""},{"title":"SÁNG & TỐI","say":"Hai: thử chụp và quay ở chỗ sáng lẫn chỗ tối.","shot":"Cận tay chụp ở 2 góc sáng – tối","tip":""},{"title":"HỎI BẢO HÀNH","say":"Ba: hỏi tư vấn về bảo hành, chăm sóc sau khi mua.","shot":"Bạn nói vào camera","tip":""},{"title":"","say":"Muốn ghé thử máy? Nhắn mình trước để mình chuẩn bị máy.","shot":"Bạn nói vào camera","tip":""}]},{"n":16,"w":4,"tuyen":"Tương tác","title":"Hỏi nhanh đáp gọn: 3 câu khách hay hỏi","goal":"Gom câu hỏi thật thành video nhịp nhanh.","sec":"25–35","note":"Không trả lời giá trong video. Mời nhắn tin. Sửa các chỗ [ ].","mau":"M3","scenes":[{"title":"HỎI NHANH ĐÁP GỌN","say":"3 câu khách hỏi mình nhiều nhất tháng này, trả lời trong 30 giây.","shot":"Bạn nói vào camera","tip":""},{"title":"CÂU 1","say":"[Câu hỏi 1]? [Trả lời 1 câu].","shot":"Bạn nói","tip":"Chữ câu hỏi to"},{"title":"CÂU 2","say":"[Câu hỏi 2]? [Trả lời 1 câu].","shot":"Bạn nói","tip":""},{"title":"CÂU 3","say":"[Câu hỏi 3]? [Trả lời 1 câu].","shot":"Bạn nói","tip":""},{"title":"","say":"Câu hỏi tiếp theo là của bạn, comment nha.","shot":"Bạn chỉ xuống phần bình luận","tip":""}]},{"n":17,"w":4,"tuyen":"Con người","title":"Một lần tư vấn mình nhớ nhất","goal":"Kể câu chuyện tư vấn thật để khách thấy cách bạn giúp người.","sec":"40–60","note":"Không nêu tên, không quay mặt khách, không bịa lời khen. Sửa các chỗ [ ].","mau":"M2","scenes":[{"title":"NHỚ HOÀI","say":"Có một khách làm mình nhớ hoài vì [chi tiết].","shot":"Bạn ngồi nói chuyện tự nhiên","tip":""},{"title":"KHÁCH CẦN","say":"Khách cần [nhu cầu].","shot":"Cùng góc máy","tip":""},{"title":"MÌNH ĐÃ LÀM","say":"Mình hỏi [điều đã hỏi] rồi cho khách thử [thử gì].","shot":"Cận tay demo minh hoạ","tip":""},{"title":"ĐIỀU MÌNH HỌC","say":"Cuối cùng [kết quả], và mình học được [điều học được].","shot":"Bạn nói vào camera","tip":""},{"title":"","say":"Bạn từng gặp người tư vấn tận tâm chưa? Kể mình nghe.","shot":"Bạn nói vào camera","tip":""}]},{"n":18,"w":4,"tuyen":"Tương tác","title":"Mời ghé shop thử máy","goal":"Biến người xem thành khách hẹn tới shop.","sec":"20–35","note":"Giá và chương trình phải hỏi Sale trước khi đăng, ghi rõ thời hạn.","mau":"M2","scenes":[{"title":"GHÉ THỬ MÁY","say":"Muốn cầm thử {may} trước khi quyết? Ghé mình ở {shop}.","shot":"Bạn đứng trước cửa shop","tip":""},{"title":"THỬ ĐƯỢC GÌ","say":"Ở đây có [máy gì] để bạn thử [thử được gì].","shot":"Quay quầy máy demo","tip":""},{"title":"Ở ĐÂU","say":"Shop ở [địa chỉ], mình có mặt [giờ làm].","shot":"Toàn cảnh shop / biển hiệu","tip":""},{"title":"","say":"Nhắn tin cho mình trước để mình chuẩn bị đúng máy nha.","shot":"Bạn nói vào camera","tip":""}]},{"n":19,"w":4,"tuyen":"Con người","title":"Nhìn lại 18 video: mình học được gì","goal":"Cho thấy bạn tiến bộ. Người xem đồng hành với kênh.","sec":"30–45","note":"Không đăng số view hay số bán. Cảnh 2: lấy 2–3 giây video số 1 của bạn.","mau":"M2","scenes":[{"title":"18 VIDEO","say":"18 video trước mình run lắm. Giờ thì…","shot":"Bạn nói vào camera","tip":""},{"title":"VIDEO ĐẦU TIÊN","say":"Đây là mình ở video đầu tiên.","shot":"Thả 2–3 giây video số 1","tip":"Clip cũ"},{"title":"TỐT HƠN","say":"Giờ mình [điều làm tốt hơn 1], và [điều làm tốt hơn 2].","shot":"Bạn nói vào camera","tip":""},{"title":"SẮP TỚI","say":"Sắp tới kênh sẽ chia sẻ thêm về [chủ đề].","shot":"Bạn nói vào camera","tip":""},{"title":"","say":"Bạn muốn mình làm video về chủ đề gì?","shot":"Bạn chỉ xuống phần bình luận","tip":""}]},{"n":20,"w":4,"tuyen":"Tương tác","title":"Video theo yêu cầu người xem","goal":"Làm đúng điều người xem hỏi, khép vòng kết nối.","sec":"30–45","note":"Từ video này, cứ tiếp tục mỗi ngày 1 video theo 4 tuyến. Sửa các chỗ [ ].","mau":"M3","scenes":[{"title":"THEO YÊU CẦU","say":"Bạn [nick] nhờ mình làm video này, làm liền nè.","shot":"Bạn nói vào camera, gắn bình luận lên màn hình","tip":""},{"title":"LÀM NGAY","say":"[Làm hoặc demo đúng yêu cầu].","shot":"Cận tay làm / demo","tip":""},{"title":"KẾT QUẢ","say":"[Kết quả].","shot":"Cận màn hình kết quả","tip":""},{"title":"","say":"Cảm ơn bạn đã gợi ý. Bạn muốn video tiếp theo về gì? Comment nhé.","shot":"Bạn nói vào camera","tip":""}]}];
 const V20_TUYEN = { 'Con người': '🙋', 'Trải nghiệm': '📱', 'Kiến thức': '💡', 'Tương tác': '💬' };
-function v20Me() { try { return JSON.parse(load('vs_pg') || '{}'); } catch (e) { return {}; } }
-function v20Done() { try { return JSON.parse(load('vs_v20_done') || '[]'); } catch (e) { return []; } }
-function v20MarkDone(n) { const d = v20Done(); if (!d.includes(n)) { d.push(n); store('vs_v20_done', JSON.stringify(d)); } }
+const ukey = k => k + (pjOwner() ? ':' + pjOwner() : '');   // lưu riêng theo tài khoản (nhiều bạn dùng chung 1 máy)
+function v20Me() { try { return JSON.parse(load(ukey('vs_pg')) || '{}'); } catch (e) { return {}; } }
+function v20Done() { try { return JSON.parse(load(ukey('vs_v20_done')) || '[]'); } catch (e) { return []; } }
+function v20MarkDone(n) { const d = v20Done(); if (!d.includes(n)) { d.push(n); store(ukey('vs_v20_done'), JSON.stringify(d)); } }
 function v20Fill(t, me) { return String(t || '').replace(/\{(ten|shop|tinh|may)\}/g, (m, k) => (me[k] || '').trim() || ({ ten: '[tên bạn]', shop: '[tên shop]', tinh: '[tỉnh]', may: '[máy tháng này]' })[k]); }
 function drawV20() {
   const el = $('#v20Box'); if (!el) return; const me = v20Me(), done = v20Done(), cur = S.plan.v20, dOpen = el.querySelector('details') && el.querySelector('details').open;
@@ -1460,15 +1534,14 @@ function drawV20() {
       <div class="row2" style="margin-top:6px"><input class="inp" data-me="ten" placeholder="Tên bạn" value="${esc(me.ten || '')}"><input class="inp" data-me="shop" placeholder="Tên shop" value="${esc(me.shop || '')}"></div>
       <div class="row2" style="margin-top:6px"><input class="inp" data-me="tinh" placeholder="Tỉnh" value="${esc(me.tinh || '')}"><input class="inp" data-me="may" placeholder="Máy truyền thông tháng này" value="${esc(me.may || '')}"></div></details>
     ${[1, 2, 3, 4].map(w => `<div class="lbl" style="margin:8px 0 4px">Tuần ${w}</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">${V20.filter(v => v.w === w).map(v => `<button class="btn sm" data-v20="${v.n}" style="justify-content:flex-start;text-align:left;white-space:normal;line-height:1.3;padding:7px 9px;${cur === v.n ? 'border-color:var(--brand);background:rgba(31,164,99,.12)' : ''}"><span><b>${done.includes(v.n) ? '✅' : V20_TUYEN[v.tuyen] || ''} ${v.n}.</b> ${esc(v.title)}<br><small style="opacity:.65">${esc(v.tuyen)} · ${esc(v.sec)}s · ${v.scenes.length} cảnh</small></span></button>`).join('')}</div>`).join('')}`;
-  el.querySelectorAll('[data-me]').forEach(i => i.onchange = () => { const m = v20Me(); m[i.dataset.me] = i.value.trim(); store('vs_pg', JSON.stringify(m)); if (S.plan.v20) v20Apply(S.plan.v20, true); });
+  el.querySelectorAll('[data-me]').forEach(i => i.onchange = () => { const m = v20Me(); m[i.dataset.me] = i.value.trim(); store(ukey('vs_pg'), JSON.stringify(m)); if (S.plan.v20) v20Apply(S.plan.v20, true); });
   el.querySelectorAll('[data-v20]').forEach(b => b.onclick = () => v20Open(+b.dataset.v20));
 }
 async function v20Open(n) {
   if (S.plan.v20 === n) { goStep(S.clips.some(c => c.kind === 'shot') ? 3 : 2); return; }
   // video đã làm dở → mở lại dự án đó
-  try { const old = (await pjList()).find(r => r.plan && r.plan.v20 === n); if (old) { await pjOpen(old.id); return; } } catch (e) {}
-  if (S.clips.length || (S.plan.sections || []).length) { try { await pjSave(true); } catch (e) {} }
-  Player.pause(); S.projId = null; S.projName = ''; S.clips = []; S.variants = []; Player.plan = null;
+  try { const old = (await pjList()).find(r => r.plan && r.plan.v20 === n); if (old) { if (hasWork() && old.id !== S.projId) { try { await pjSave(true); } catch (e) {} } await pjOpen(old.id); return; } } catch (e) {}
+  if (hasWork()) { const old = S.projName || pjName(); try { await pjSave(true); } catch (e) {} pjClear(); S.plan.mode = 'v20'; app(); toast('Đã cất “' + esc(old) + '” vào 📁 Dự án.'); }
   v20Apply(n);
 }
 function v20Apply(n, refill) {
@@ -1478,7 +1551,7 @@ function v20Apply(n, refill) {
   if (refill && P.v20 === n && (P.sections || []).length === secs.length) { P.sections.forEach((x, i) => { if (/\[[^\]]+\]/.test(x.say) || x._auto === x.say) { x.say = secs[i].say; x._auto = x.say; } x.shot = secs[i].shot; }); }
   else { secs.forEach(x => x._auto = x.say); P.sections = secs; }
   const todo = P.sections.filter(x => /\[[^\]]+\]/.test(x.say)).length, maxS = +String(v.sec).split(/[–-]/).pop() || 45;
-  Object.assign(P, { flow: 'shot', v20: n, idea: 'Video ' + n + ' – ' + v.title, mau: v.mau, mauK: v.mau, len: maxS, goal: '', hooks: [{ text: P.sections[0].say, why: v.goal, score: 8 }], hookIdx: 0,
+  Object.assign(P, { mode: 'v20', flow: 'shot', v20: n, idea: 'Video ' + n + ' – ' + v.title, mau: v.mau, mauK: v.mau, len: maxS, goal: '', hooks: [{ text: P.sections[0].say, why: v.goal, score: 8 }], hookIdx: 0,
     by: 'Dự án 20 video · ' + v.tuyen, formulaName: v.tuyen + ' · ' + v.title, a: '', b: '', comment: '',
     libNote: v.note + (todo ? ` · Còn ${todo} câu có chỗ [ … ] – sửa thành lời bạn sẽ nói (bấm vào câu ở dưới để sửa) để phụ đề khớp.` : '') });
   S.opt.maxLen = Math.max(Number(S.opt.maxLen) || 0, maxS + 15);
@@ -1531,7 +1604,8 @@ function drawLib() {
   const clr = $('#libClr'); if (clr) clr.onclick = e => { e.preventDefault(); LIB.sel = {}; drawLib(); };
   $('#libGo').onclick = () => libApply(L);
 }
-function libApply(L) {
+async function libApply(L) {
+  await pjFresh(); S.plan.mode = 'reno';
   S.plan.flow = ''; S.plan.v20 = null;
   const P = S.plan, picks = Object.entries(LIB.sel).map(([iid, aid]) => { const it = L.items.find(i => i.id === iid); return it && { it, an: it.angles.find(a => a.id === aid) || it.angles[0] }; }).filter(Boolean);
   if (!picks.length) return;
@@ -1571,7 +1645,7 @@ function libApply(L) {
 const PJ = { db: null, timer: 0, busy: false, last: 0 };
 function pjDb() { if (PJ.db) return Promise.resolve(PJ.db); return new Promise((res, rej) => { const r = indexedDB.open('vs-proj', 1); r.onupgradeneeded = () => { r.result.createObjectStore('projects', { keyPath: 'id' }); r.result.createObjectStore('files', { keyPath: 'fid' }); }; r.onsuccess = () => { PJ.db = r.result; res(PJ.db); }; r.onerror = () => rej(r.error); }); }
 async function pjTx(store, mode, fn) { const db = await pjDb(); return new Promise((res, rej) => { const tx = db.transaction(store, mode), st = tx.objectStore(store); let out; const r = fn(st); if (r) r.onsuccess = () => out = r.result; tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('Bộ nhớ trình duyệt đầy')); }); }
-const pjList = () => pjTx('projects', 'readonly', s => s.getAll()).then(l => (l || []).sort((a, b) => b.at - a.at)).catch(() => []);
+const pjList = () => pjTx('projects', 'readonly', s => s.getAll()).then(l => { const me = pjOwner(); return (l || []).filter(p => !p.owner || p.owner === me).sort((a, b) => b.at - a.at); }).catch(() => []);   // mỗi tài khoản chỉ thấy dự án của mình
 const pjUid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 function pjName() { return cleanText(S.plan.idea || '').slice(0, 60) || ('Dự án ' + new Date().toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })); }
 const PJ_SKIP = new Set(['file', 'url', 'audio', 'env', 'st', 'prog']);
@@ -1587,7 +1661,7 @@ async function pjSave(force) {
     if (S.music && S.music.file && !S.music.fid) { S.music.fid = pjUid(); await pjTx('files', 'readwrite', s => s.put({ fid: S.music.fid, file: S.music.file, proj: S.projId })); }
     const meta = clips.map(c => { const o = {}; Object.keys(c).forEach(k => { if (!PJ_SKIP.has(k)) o[k] = c[k]; }); const j = JSON.parse(JSON.stringify(o)); j.env = c.env || null; j.hadAudio = !!c.audio; return j; });
     const thumb = (clips.find(c => c.thumb && c.kind === 'talk') || clips.find(c => c.thumb) || {}).thumb || '';
-    const rec = { id: S.projId, name: S.projName || pjName(), at: Date.now(), thumb, step: S.step, seed: S.seed, cur: S.cur,
+    const rec = { id: S.projId, owner: pjOwner(), name: S.projName || pjName(), at: Date.now(), thumb, step: S.step, seed: S.seed, cur: S.cur,
       plan: JSON.parse(JSON.stringify(S.plan)), opt: JSON.parse(JSON.stringify(S.opt)), musicSel: S.musicSel, music: S.music && S.music.fid ? { name: S.music.name, fid: S.music.fid } : null,
       clips: meta, size: clips.reduce((a, c) => a + (c.file.size || 0), 0), dur: Player.plan ? Player.plan.dur : 0 };
     await pjTx('projects', 'readwrite', s => s.put(rec));
@@ -1608,7 +1682,7 @@ async function pjOpen(id) {
   S.projId = rec.id; S.projName = rec.name; S.clips = clips; nextId = Math.max(nextId, ...clips.map(c => c.id + 1), 1);
   Object.assign(S.plan, rec.plan || {}); Object.assign(S.opt, rec.opt || {}); S.seed = rec.seed || S.seed; S.cur = rec.cur || 0; S.musicSel = rec.musicSel || 'auto';
   S.music = null; if (rec.music) { const f = await pjTx('files', 'readonly', s => s.get(rec.music.fid)).catch(() => null); if (f && f.file) { try { S.music = { name: rec.music.name, file: f.file, fid: rec.music.fid, buf: await actx().decodeAudioData(await f.file.arrayBuffer()) }; } catch (e) {} } }
-  S.variants = []; Player.plan = null;
+  S.variants = []; Player.plan = null; S.plan.mode = modeOf(S.plan); S.home = false;
   app(); drawPlan(); drawClips(); drawSents(); drawSlots(); refreshButtons();
   goStep(clips.length ? 3 : (S.plan.sections || []).length ? 2 : 1);
   if (clips.length) await direct(false);
@@ -1621,9 +1695,8 @@ async function pjDelete(id) {
   await pjTx('projects', 'readwrite', s => s.delete(id));
   if (S.projId === id) { S.projId = null; S.clips.forEach(c => delete c.fid); if (S.music) delete S.music.fid; }
 }
-async function pjResume() { const l = await pjList(); if (l.length && !S.clips.length) { await pjOpen(l[0].id); } }
-function pjNew() { Player.pause(); S.projId = null; S.projName = ''; S.clips = []; S.variants = []; Player.plan = null; S.music = null;
-  Object.assign(S.plan, { idea: '', hooks: [], hookIdx: 0, sections: [], a: '', b: '', comment: '', by: '', flow: '', v20: null, libNote: '' }); S.opt.script = ''; S.opt.hook = ''; app(); goStep(1); }
+async function pjResume() { S.home = true; goStep(1); }   // mở web → trang chọn 3 phần (dự án gần đây hiện ngay dưới)
+function pjNew() { pjClear(); S.home = true; S.step = 1; app(); }
 async function pjDialog() {
   const list = await pjList(); let est = ''; try { const e = await navigator.storage.estimate(); est = `Đang dùng ${(e.usage / 1e9).toFixed(2)} GB / còn trống khoảng ${((e.quota - e.usage) / 1e9).toFixed(0)} GB trên máy này.`; } catch (e) {}
   const ov = document.createElement('div'); ov.className = 'ov';
