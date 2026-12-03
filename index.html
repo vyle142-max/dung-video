@@ -92,7 +92,7 @@ details.book summary{cursor:pointer;font-weight:700}details.book ol{padding-left
 <div id="app"></div>
 <script type="module">
 /* ===================== DỰNG VIDEO – OPPO MIỀN ĐÔNG (Đợt 1) ===================== */
-const VERSION = '2026.12.03-1000';
+const VERSION = '2026.12.03-1030';
 const W = 1080, H = 1920, FPS = 30;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -176,6 +176,7 @@ async function call(action, payload) {
 }
 function store(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
 function load(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+window.addEventListener('hashchange', () => { if (/(^|[#&])(guest|v20=|t=)/.test(location.hash)) location.reload(); });
 window.addEventListener('beforeunload', () => { if (PJ.timer) { clearTimeout(PJ.timer); pjSave(); } });
 async function boot() {
   const h = new URLSearchParams(location.hash.slice(1));
@@ -187,7 +188,8 @@ async function boot() {
   S.api = load('vs_api'); S.token = load('vs_tok');
   const local = /^(localhost|127\.0\.0\.1|)$/.test(location.hostname);
   if (local && h.has('dev')) { S.me = { name: 'Thử nghiệm', role: 'dev', appTitle: 'OPPO MIỀN ĐÔNG' }; window.__vs = { S, Player, direct, goStep, makeScript, buildPlan, Seg, drawSents }; app(); if (!goPend()) pjResume(); return; }
-  if (S.api && S.token) { try { S.me = await call('videoMe'); app(); if (!goPend()) pjResume(); return; } catch (e) { if (!e.net) { store('vs_tok', null); S.token = ''; } loginView(e.message, e.net); return; } }
+  if (h.has('guest')) return guestIn();   // mở từ trang công khai "20 video" → vào thẳng, không hỏi đăng nhập
+  if (S.api && S.token) { try { S.me = await call('videoMe'); app(); if (!goPend()) pjResume(); return; } catch (e) { if (!e.net) { store('vs_tok', null); S.token = ''; } if (load('vs_guest')) return guestIn(); loginView(e.message, e.net); return; } }
   if (load('vs_guest')) return guestIn();
   loginView();
 }
@@ -201,7 +203,7 @@ function goPend() {
   return true;
 }
 function loginView(err, showApi) {
-  $('#app').innerHTML = `<div class="login"><h2 style="margin:0 0 4px;color:var(--brand)">🎬 Dựng video</h2>
+  $('#app').innerHTML = `<div class="login"><h2 style="margin:0 0 4px;color:var(--brand)">🎬 Dựng video <small style="font-size:11px;color:var(--muted);font-weight:400">v${VERSION}</small></h2>
   <p class="sub">Đăng nhập bằng tài khoản web nhân sự. Cách nhanh nhất: mở web nhân sự → trang <b>Dựng video</b> → bấm <b>Mở trình dựng video</b>.</p>
   ${err ? `<p class="pill b" style="display:block;border-radius:8px;padding:6px 10px;margin-bottom:10px">${esc(err)}</p>` : ''}
   <label class="f ${S.api && !showApi ? 'hidden' : ''}" id="apiBox"><span>Link web nhân sự (…/exec)</span><input class="inp" id="lgApi" value="${esc(S.api)}" placeholder="https://script.google.com/macros/s/…/exec"></label>
